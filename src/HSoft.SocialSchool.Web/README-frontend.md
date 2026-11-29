@@ -125,8 +125,8 @@ En las dos sesiones sin perfil, rellena el formulario y envíalo: se crea contra
 
 | Ruta | Página | Contenido |
 |---|---|---|
-| `/` | Inicio | Resumen de la sesión, estados del endpoint de perfil, pilares del producto y configuración activa |
-| `/profile` | **Mi perfil** | Núcleo del cliente: 200/204/401, formulario por tipo de cuenta, validación y vista del perfil |
+| `/` | Inicio | Saludo, resumen de la cuenta, pilares del producto y accesos a amistades y escuelas |
+| `/profile` | **Mi perfil** | Tu perfil cuando ya existe, o el formulario de alta del tipo de cuenta, con validación y aviso para escuelas |
 | `/friends` | Amistades | Amigos, solicitudes recibidas/enviadas y cuentas por descubrir; aceptar, rechazar, cancelar, quitar y enviar |
 | `/schools` | Escuelas | Directorio con búsqueda por nombre/ciudad/deporte y filtro por deporte |
 | `/schools/{id}` | Detalle de escuela | Perfil público, contacto, servicios, asistentes y solicitud de amistad |
