@@ -5,23 +5,8 @@
 
 <PageHeader Eyebrow="Mi cuenta"
             Title="Mi perfil"
-            Subtitle="La pantalla resuelve el flujo real de GET /api/user/profile/me: 200 con perfil, 204 sin perfil y 401 sin sesión.">
-    <Actions>
-        <span class="api-chip">
-            <span class="api-method">GET</span>
-            <code>/api/user/profile/me</code>
-            <span class="api-status api-status-@ApiStatusTone.ToCss()">@ApiStatusText</span>
-        </span>
-    </Actions>
+            Subtitle="Consulta tu perfil. Si todavía no lo has creado, aquí encontrarás el formulario para completarlo.">
 </PageHeader>
-
-    <Alert Tone="UiTone.Info" Title="Perfil servido por el API" IconName="sparkles">
-        <p class="alert-text">
-            La sesión la emite <strong>Keycloak</strong> y el token viaja en la cabecera de cada llamada.
-            Un <strong>204</strong> abre el formulario de alta; un <strong>200</strong> muestra el perfil
-            que ha devuelto <code>GET /api/user/profile/me</code>.
-        </p>
-    </Alert>
 
 @if (ProfileState.Status is ProfileLoadStatus.Unknown or ProfileLoadStatus.Loading)
 {
@@ -37,13 +22,11 @@ else if (ProfileState.Status is ProfileLoadStatus.Failed or ProfileLoadStatus.Un
 else if (ProfileState.Status == ProfileLoadStatus.NoProfile)
 {
     <section class="state-banner">
-        <span class="state-code">204</span>
         <div>
             <h2>Tu cuenta todavía no tiene perfil</h2>
             <p>
-                La consulta ha respondido <strong>204 No Content</strong>. El usuario está autenticado,
-                pero los datos del perfil todavía no existen. Este es el formulario de alta que la web
-                muestra en ese caso.
+                Todavía no has completado tu perfil. Rellena el formulario de aquí abajo y tu cuenta
+                quedará lista para que te encuentren otros deportistas y escuelas.
             </p>
         </div>
     </section>
@@ -52,31 +35,27 @@ else if (ProfileState.Status == ProfileLoadStatus.NoProfile)
     {
         <Alert Tone="UiTone.Warning" Title="Tipo de cuenta no reconocido" IconName="alert">
             <p class="alert-text">
-                El token no trae un valor de <code>userType</code> que el cliente pueda normalizar,
-                así que no es posible decidir qué formulario mostrar.
+                Tu cuenta no indica un tipo que podamos reconocer, así que no es posible decidir
+                qué formulario mostrarte.
             </p>
         </Alert>
     }
     else
     {
-        <div class="token-card">
-            <div class="token-row">
-                <span class="token-key">userType del token</span>
-                <span class="token-value">@RawUserTypeText</span>
+        <dl class="info-list">
+            <div class="info-row">
+                <dt>Tipo de cuenta</dt>
+                <dd>@SessionTypeText</dd>
             </div>
-            <div class="token-row">
-                <span class="token-key">Tipo normalizado</span>
-                <span class="token-value">@SessionTypeText</span>
+            <div class="info-row">
+                <dt>Estado de la cuenta</dt>
+                <dd>@SessionStatusText</dd>
             </div>
-            <div class="token-row">
-                <span class="token-key">Estado de la cuenta</span>
-                <span class="token-value">@SessionStatusText</span>
+            <div class="info-row">
+                <dt>Correo</dt>
+                <dd>@(Session.IsAuthenticated ? Session.Email : "—")</dd>
             </div>
-            <div class="token-row">
-                <span class="token-key">sub</span>
-                <span class="token-value mono">@Session.UserId</span>
-            </div>
-        </div>
+        </dl>
 
         @if (Session.AccountStatus == AccountStatus.PendingValidation)
         {
@@ -104,7 +83,7 @@ else if (ProfileState.Profile is { } profile)
     {
         <Alert Tone="UiTone.Success" Title="Perfil creado" IconName="check">
             <p class="alert-text">
-                La API ya devuelve <strong>200 OK</strong> para esta cuenta. El nick ha quedado fijado.
+                Tu perfil está creado. El nick ha quedado fijado.
             </p>
         </Alert>
     }
@@ -115,8 +94,7 @@ else if (ProfileState.Profile is { } profile)
         <Icon Name="lock" Size="16" />
         <p>
             El nick <strong>@("@")@profile.Nickname</strong> es único e inmutable.
-            La edición del resto de campos llegará con el endpoint de actualización, que todavía no
-            existe.
+            La edición del resto de campos llegará más adelante.
         </p>
     </div>
 }
@@ -129,28 +107,6 @@ else
 
 @code {
     private bool _created;
-
-    private string ApiStatusText => ProfileState.Status switch
-    {
-        ProfileLoadStatus.Loading => "…",
-        ProfileLoadStatus.Unknown => "pendiente",
-        ProfileLoadStatus.Loaded => "200 OK",
-        ProfileLoadStatus.NoProfile => "204 No Content",
-        ProfileLoadStatus.Unauthorized => "401 Unauthorized",
-        ProfileLoadStatus.Failed => "error",
-        _ => "—"
-    };
-
-    private UiTone ApiStatusTone => ProfileState.Status switch
-    {
-        ProfileLoadStatus.Loaded => UiTone.Success,
-        ProfileLoadStatus.NoProfile => UiTone.Info,
-        ProfileLoadStatus.Unauthorized => UiTone.Warning,
-        ProfileLoadStatus.Failed => UiTone.Danger,
-        _ => UiTone.Neutral
-    };
-
-    private string RawUserTypeText => Session.RawUserType ?? "(sin valor)";
 
     private string SessionTypeText => Session.AccountType is { } accountType
         ? accountType.ToDisplayName()

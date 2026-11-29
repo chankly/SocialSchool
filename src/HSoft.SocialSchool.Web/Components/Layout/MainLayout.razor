@@ -29,27 +29,14 @@
                         Cerrar sesión
                     </button>
                 </div>
-                <p class="sidebar-note">El token lo gestiona la librería OIDC; nunca se guarda a mano.</p>
         </div>
     </aside>
 
     <div class="app-main">
         <header class="topbar">
-            <div class="session-picker">
-                <span class="topbar-label">Autenticación OIDC</span>
-                <p class="session-detail">
-                    Sesión válida: las llamadas al API llevan el bearer automáticamente.
-                </p>
-            </div>
-
             <div class="topbar-user">
                 <div class="topbar-user-text">
                     <strong>@Session.DisplayName</strong>
-                    <span>
-                        @(Session.RawUserType is null
-                            ? "sin token · 401"
-                            : $"userType «{Session.RawUserType}»")
-                    </span>
                 </div>
                 @if (Session.AccountType is { } accountType)
                 {

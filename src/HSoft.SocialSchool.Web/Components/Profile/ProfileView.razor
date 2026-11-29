@@ -4,13 +4,13 @@
     @if (Profile.AccountType == AccountType.Athlete && Athlete is null)
     {
         <Alert Tone="UiTone.Warning" Title="Respuesta incompleta" IconName="alert">
-            <p class="alert-text">La respuesta 200 no incluye el bloque <code>athlete</code>.</p>
+            <p class="alert-text">El perfil no incluye los datos de deportista y no se puede mostrar la vista.</p>
         </Alert>
     }
     @if (Profile.AccountType == AccountType.School && School is null)
     {
         <Alert Tone="UiTone.Warning" Title="Respuesta incompleta" IconName="alert">
-            <p class="alert-text">La respuesta 200 no incluye el bloque <code>school</code>.</p>
+            <p class="alert-text">El perfil no incluye los datos de escuela y no se puede mostrar la vista.</p>
         </Alert>
     }
 
@@ -190,14 +190,6 @@
         </div>
     }
 
-    <div class="profile-footnote">
-        <Icon Name="info" Size="16" />
-        <p>
-            Esta vista representa el perfil propio. El contrato de <code>GET /api/user/profile/me</code>
-            no incluye maniobras, asistencias ni servicios de la escuela; esos datos llegarán con las
-            pantallas de detalle.
-        </p>
-    </div>
 </article>
 
 @code {
