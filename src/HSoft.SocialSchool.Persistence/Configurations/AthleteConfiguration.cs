@@ -21,6 +21,12 @@ namespace HSoft.SocialSchool.Persistence.Configurations
             builder.Property(athlete => athlete.City).HasMaxLength(100);
             builder.Property(athlete => athlete.ProfilePictureUrl).HasMaxLength(2048);
             builder.Property(athlete => athlete.Biography).HasMaxLength(1000);
+            builder.Property(e => e.DateOfBirth)
+                    .HasConversion(
+                        v => v.ToDateTime(TimeOnly.MinValue), // DateOnly -> DateTime (para guardar)
+                        v => DateOnly.FromDateTime(v)         // DateTime -> DateOnly (para leer)
+                    )
+                    .HasColumnType("date");
 
             // El perfil comparte la clave primaria con su cuenta, de modo que no puede existir sin ella.
             builder.HasOne<User>()
