@@ -26,7 +26,7 @@ namespace HSoft.SocialSchool.Api.IntegrationTests.Handlers
         {
             var user = CreateUser(AccountType.Athlete);
             var athlete = Athlete.Create(user.Id, "Ada", "Lovelace", new DateOnly(1990, 1, 1), "ES", "Madrid");
-            athlete.AddPracticedSport(Sport.Create(Guid.NewGuid(), "Surf"));
+            athlete.StartPracticingSport(Sport.Create(Guid.NewGuid(), "Surf"));
 
             var result = await CreateHandler(user, athlete, null)
                 .Handle(new GetMyProfileQuery(), CancellationToken.None);
@@ -179,6 +179,11 @@ namespace HSoft.SocialSchool.Api.IntegrationTests.Handlers
                 Guid id,
                 CancellationToken cancellationToken = default) =>
                 Task.FromResult(athlete?.Id == id ? athlete : null);
+
+            public Task<Athlete?> GetByIdWithSportsAsync(
+                Guid id,
+                CancellationToken cancellationToken = default) =>
+                throw new NotSupportedException();
         }
 
         private sealed class FakeSchoolRepository(School? school) : FakeRepository<School>, ISchoolRepository

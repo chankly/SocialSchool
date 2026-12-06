@@ -71,13 +71,17 @@ Perfil especializado del usuario de tipo deportista.
 - `City`
 - `ProfilePictureUrl`
 - `Biography`
-- `PracticedSports` (colección de `Sport`)
+- `PracticedSports` (colección de `Sport`: solo los que practica ahora)
+- `PracticedSportRelations` (colección de `AthleteSport`: incluye los que ha dejado)
 - `DeclaredSkills` (colección de `AthleteSkill`)
 - `SchoolAttendances` (colección de `SchoolAttendance`)
 
 ### Reglas de negocio
-- La `DateOfBirth` debe acreditar la **mayoría de edad**; la edad se muestra **calculada**.
+- La `DateOfBirth` debe acreditar la **mayoría de edad**, también cuando se corrige; la edad se muestra
+  **calculada**.
 - Un deportista puede practicar **varios deportes**, seleccionados del catálogo.
+- Puede **dejar de practicar** un deporte y **volver a practicarlo**: la relación se conserva, con sus
+  maniobras declaradas y sus puntuaciones, y solo cambia de estado.
 - **Solo puede declarar maniobras de los deportes que practica.**
 - Su perfil es **privado**: solo lo ven sus **amigos** y las **escuelas con vínculo de asistencia
   aceptado**. Cualquier otro usuario ve únicamente **foto, nombre y la opción de enviar solicitud**.
@@ -161,6 +165,30 @@ Elemento de catálogo que representa una habilidad o maniobra concreta de un dep
 
 ---
 
+## AthleteSport
+
+Deporte que un deportista practica, o ha practicado, junto con su estado actual.
+
+### Responsabilidades
+- Registrar que el deportista practica un deporte.
+- Conservar, cuando deja de practicarlo, las maniobras declaradas y las puntuaciones recibidas.
+
+### Propiedades
+- `Id`
+- `AthleteId`
+- `SportId`
+- `IsActive`
+
+### Reglas de negocio
+- Un deportista tiene **una sola relación por deporte**.
+- Dejar de practicar un deporte lo deja **inactivo**; **no se borra** la relación ni sus maniobras.
+- Mientras el deporte está **inactivo**, no se muestra en el perfil, sus maniobras no se muestran y no
+  se pueden puntuar; las puntuaciones recibidas **se conservan**.
+- Volver a practicarlo lo deja **activo** y devuelve a la vista las maniobras que seguían habilitadas,
+  respetando las que el deportista hubiera deshabilitado.
+
+---
+
 ## AthleteSkill
 
 Declaración de una maniobra por parte de un deportista.
@@ -171,7 +199,7 @@ Declaración de una maniobra por parte de un deportista.
 
 ### Propiedades
 - `Id`
-- `AthleteId`
+- `AthleteSportId`
 - `SkillId`
 - `IsEnabled`
 - `DeclaredAt`
@@ -183,6 +211,8 @@ Declaración de una maniobra por parte de un deportista.
 - El deportista puede **deshabilitarla** (`IsEnabled = false`, quitarla de su lista) y **volver a
   habilitarla**.
 - **Deshabilitar no borra las puntuaciones**: al rehabilitarla vuelve a mostrarse con el histórico.
+- Solo se muestra mientras su deporte se practique: el estado del deporte y el de la maniobra son
+  **independientes**, y reactivar el deporte no rehabilita las maniobras que el deportista deshabilitó.
 - El valor mostrado de una maniobra es la **media** de sus puntuaciones; si no tiene ninguna, se
   muestra con las **5 estrellas vacías**.
 
@@ -594,9 +624,11 @@ Configuración del usuario sobre los canales de notificación.
    perfil: la cuenta nace sin él.
 3. Solo pueden registrarse **mayores de edad**.
 4. Una `School` tiene **exactamente un** deporte.
-5. Un `Athlete` **solo declara maniobras** de los deportes que practica.
+5. Un `Athlete` **solo declara maniobras** de los deportes que practica; la maniobra cuelga de su
+   relación con el deporte, de modo que no puede existir sin ella.
 6. Un `AthleteSkill` puede estar habilitado o deshabilitado, y **deshabilitarlo no borra sus
-   puntuaciones**.
+   puntuaciones**. Un deporte que se deja de practicar **desaparece del perfil** junto con sus
+   maniobras, pero conserva ambas y las puntuaciones para cuando se retome.
 7. Una `Rating` solo existe si el autor mantiene la relación habilitante (**amistad** o
    **asistencia aceptada**); al perderse, **se borra**.
 8. Un autor tiene **una sola puntuación por maniobra declarada**, editable y borrable por él.

@@ -14,15 +14,16 @@ namespace HSoft.SocialSchool.Persistence.Configurations
             builder.HasKey(athleteSkill => athleteSkill.Id);
             builder.Property(athleteSkill => athleteSkill.Id).ValueGeneratedNever();
 
-            // La relación con Athlete se configura en AthleteConfiguration, desde el lado principal.
+            // La relación con el deporte se configura en AthleteSportConfiguration, desde el lado principal;
+            // aquí solo queda la dependencia del catálogo de maniobras.
             builder.HasOne<Skill>()
                 .WithMany()
                 .HasForeignKey(athleteSkill => athleteSkill.SkillId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.HasIndex(athleteSkill => new { athleteSkill.AthleteId, athleteSkill.SkillId })
+            builder.HasIndex(athleteSkill => new { athleteSkill.AthleteSportId, athleteSkill.SkillId })
                 .IsUnique()
-                .HasDatabaseName("IX_AthleteSkills_AthleteId_SkillId");
+                .HasDatabaseName("IX_AthleteSkills_AthleteSportId_SkillId");
         }
     }
 }

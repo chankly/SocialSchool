@@ -29,12 +29,14 @@ Consecuencias prácticas:
 Estado actual del repositorio, relevante para planificar trabajo:
 
 - La solución es `HSoft.SocialSchool.slnx`, en la raíz (un nivel por encima de `src/`).
-- **No existe** ningún proyecto de tests.
-- Persistence ya tiene **18 configuraciones** EF Core, **13 repositorios** y la carpeta
-  **`Migrations/`** con la migración inicial `InitialCreate`, **sin aplicar** a ninguna base de datos.
+- Los tests viven en **`tests/HSoft.SocialSchool.Api.IntegrationTests`** (xUnit), fuera de `src/` y
+  dentro de la solución.
+- Persistence ya tiene **19 configuraciones** EF Core, **13 repositorios** y la carpeta
+  **`Migrations/`** con `InitialCreate`, `AddExternalIdentityIdIndex` y `AddAthleteSportRelation`
+  (esta última todavía sin aplicar).
 - **No hay repositorio git** inicializado en esta carpeta (no hay historial que consultar).
 - No existe `.template.config/` en el repositorio.
-- El dominio tiene **18 entidades y 10 enumeraciones** implementadas. `Domain/ValueObjects/` y
+- El dominio tiene **19 entidades y 10 enumeraciones** implementadas. `Domain/ValueObjects/` y
   `Domain/DomainEvents/` **no existen**, porque el dominio actual no tiene value objects ni eventos
   de dominio propios.
 - `Application/Commands`, `Application/Queries`, `Application/Models`, `Application/Repositories`,
@@ -180,11 +182,11 @@ habrá que añadir la referencia explícita donde corresponda.
   `IReadOnlyCollection<T>` mediante `AsReadOnly()`.
 - **Invariantes**: se protegen en los **métodos de comportamiento** de la entidad (no en los
   setters) lanzando `ArgumentException` / `InvalidOperationException`. Ejemplos canónicos del
-  dominio actual: `Athlete.DeclareSkill` (sólo maniobras de deportes que practica, sin duplicados),
-  `SchoolAttendance.Accept`/`Reject`/`Withdraw` (transiciones de estado) y `Rating.UpdateValue`
-  (rango 1-5).
+  dominio actual: `AthleteSport.DeclareSkill` (sólo maniobras del deporte de esa relación, sin
+  duplicados), `SchoolAttendance.Accept`/`Reject`/`Withdraw` (transiciones de estado) y
+  `Rating.UpdateValue` (rango 1-5).
 - **Parentesco**: las entidades hijas se crean con un factory `internal static Create(<padre>, ...)`
-  al que sólo se accede desde un método del agregado (ver `Athlete.DeclareSkill` +
+  al que sólo se accede desde un método del agregado (ver `AthleteSport.DeclareSkill` +
   `AthleteSkill.Create`, o `School.AddService` + `SchoolService.Create`). Las operaciones de las
   hijas se exponen como `internal` para que sólo las use su agregado.
 - **Eventos de dominio**: `sealed record <Algo>DomainEvent(...) : INotification`. Se añaden desde los
@@ -512,9 +514,11 @@ Los eventos marcados con `IUniqueDomainEvent` se deduplican por valor (de ahí q
 
 ### Migraciones
 
-Hay dos migraciones en `Persistence/Migrations/`: `InitialCreate` y `AddExternalIdentityIdIndex`, ambas
-**aplicadas** el 2026-10-25 a la base `api` del servidor MySQL del entorno `dv` (la última añade el índice
-único de `Users.ExternalIdentityId`). `appsettings.json` sigue llevando una cadena de ejemplo: la real
+Hay tres migraciones en `Persistence/Migrations/`: `InitialCreate` y `AddExternalIdentityIdIndex`, ambas
+**aplicadas** el 2026-10-25 a la base `api` del servidor MySQL del entorno `dv` (la segunda añade el índice
+único de `Users.ExternalIdentityId`), y `AddAthleteSportRelation`, **todavía sin aplicar**, que convierte
+los deportes practicados en una entidad con estado y recoloca las maniobras. `appsettings.json` sigue
+llevando una cadena de ejemplo: la real
 sale de User Secrets. El `DbContext` vive en Persistence pero el startup project es Api, así que al
 generar migraciones hay que indicar ambos proyectos **y prefijar las rutas con `src\`** si se ejecuta
 desde la raíz (ver sección de comandos más abajo).
@@ -523,20 +527,21 @@ desde la raíz (ver sección de comandos más abajo).
 
 ## Testing
 
-**No existe ningún proyecto de tests en la solución.** Por tanto no hay framework, ni convenciones,
-ni patrones de test que respetar todavía: cualquier afirmación sobre cómo se testea este proyecto
-sería inventada.
+Hay un único proyecto de tests, **`tests/HSoft.SocialSchool.Api.IntegrationTests`** (xUnit 2.9, fuera de
+`src/`, referenciado en `HSoft.SocialSchool.slnx`). El nombre dice "IntegrationTests" porque también
+arranca el host con `WebApplicationFactory`, pero la mayoría son tests de handlers y validadores con
+dobles propios de cada clase y nombres de test en español.
 
-Si se añade un proyecto de tests, lo coherente con la arquitectura actual es:
+- **Ejecución**: `dotnet test HSoft.SocialSchool.slnx`, o el `.csproj` con `--filter` para una clase.
+- **Handlers**: se prueban con dobles anidados que implementan los contratos de `Application`; los
+  métodos que el caso de uso no usa lanzan `NotSupportedException`, para que el test delate un cambio
+  de dependencias. Los handlers son `public`, así que no hace falta `InternalsVisibleTo`.
+- **Fallo conocido y ajeno** al código bajo trabajo: `AuthenticationConfigurationTests` afirma una
+  audiencia distinta de la configurada (`F6EB144A…` frente a `0B28A13A…`). Se espera que sea el único
+  que falla.
+- El proyecto de tests copia su propio `appsettings.json` a la salida porque el host lo exige.
 
-- Crearlo como proyecto adicional (por ejemplo `tests/HSoft.SocialSchool.UnitTests`), fuera de `src/`.
-- Añadirlo al `HSoft.SocialSchool.slnx` y ejecutar con `dotnet test`.
-- Mantener el flujo de dependencias: los tests pueden referenciar cualquier capa, pero **no** deben
-  introducir dependencias nuevas en `Domain` o `Application`.
-- Al testear handlers de Mediator hay que tener en cuenta que los tipos generados son `internal`
-  (posible necesidad de `InternalsVisibleTo` desde Application hacia el proyecto de tests).
-
-Hasta que exista, la verificación de cambios se limita a la compilación.
+La verificación de un cambio es compilar la solución **y** ejecutar los tests.
 
 ---
 
@@ -630,8 +635,8 @@ Procedimiento para añadir una funcionalidad nueva respetando la arquitectura (e
    assembly nueva de handlers (añadirla a `options.Assemblies`) o un servicio que no siga la
    convención `*Repository`.
 
-6. **Verificar**: compilar la solución (`dotnet build ../HSoft.SocialSchool.slnx` desde `src/`) y, si
-   existe, ejecutar los tests.
+6. **Verificar**: compilar la solución (`dotnet build ../HSoft.SocialSchool.slnx` desde `src/`) y
+   ejecutar los tests (`dotnet test ../HSoft.SocialSchool.slnx`).
 
 ### Comandos útiles
 
@@ -696,7 +701,7 @@ El dominio actual (fuente de verdad: `openspec/specs/domain.md`) vive en `Domain
 | Carpeta | Entidades |
 |---|---|
 | `Users` | `User` (agregado), `NotificationPreference` (hija) |
-| `Athletes` | `Athlete` (agregado), `AthleteSkill` (hija) |
+| `Athletes` | `Athlete` (agregado), `AthleteSport` y `AthleteSkill` (hijas; la maniobra cuelga de la relación de deporte) |
 | `Schools` | `School` (agregado), `SchoolService` (hija) |
 | `Sports` | `Sport` y `Skill` (catálogo) |
 | `Ratings` | `Rating` |
@@ -715,9 +720,13 @@ Decisiones de modelado vigentes:
 
 - **Identidad compartida**: `Athlete` y `School` son agregados distintos de `User` que comparten su
   `Id`. No hay herencia, por eso todas las entidades pueden ser `sealed`.
-- **Agregados mixtos**: las entidades hijas (`NotificationPreference`, `AthleteSkill`,
+- **Agregados mixtos**: las entidades hijas (`NotificationPreference`, `AthleteSport`, `AthleteSkill`,
   `SchoolService`, `Comment`, `Like`) se crean y se modifican a través de su agregado y exponen sus
   operaciones como `internal`.
+- **Deportes practicados con estado**: `AthleteSport` guarda si el deporte se practica ahora. Dejar de
+  practicarlo lo desactiva y conserva sus maniobras y puntuaciones, que solo se muestran cuando el
+  deporte vuelve a estar activo. La colección `PracticedSportRelations` es la navegación mapeada;
+  `PracticedSports` es una proyección de solo lectura que EF ignora.
 - **Reglas que no viven en la entidad**: lo que exige consultar otro agregado (tipos de cuenta en una
   solicitud de amistad, ausencia de bloqueo, unicidad del nick, quién puede ver qué) corresponde al
   caso de uso; las entidades sólo protegen sus propios invariantes. Está anotado en las XML docs de

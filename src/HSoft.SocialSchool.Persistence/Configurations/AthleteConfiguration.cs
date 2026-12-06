@@ -1,5 +1,4 @@
 using HSoft.SocialSchool.Domain.Entities.Athletes;
-using HSoft.SocialSchool.Domain.Entities.Sports;
 using HSoft.SocialSchool.Domain.Entities.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -34,17 +33,17 @@ namespace HSoft.SocialSchool.Persistence.Configurations
                 .HasForeignKey<Athlete>(athlete => athlete.Id)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            builder.HasMany(athlete => athlete.PracticedSports)
-                .WithMany()
-                .UsingEntity<Dictionary<string, object>>(
-                    "AthleteSports",
-                    join => join.HasOne<Sport>().WithMany().HasForeignKey("SportId").OnDelete(DeleteBehavior.Restrict),
-                    join => join.HasOne<Athlete>().WithMany().HasForeignKey("AthleteId").OnDelete(DeleteBehavior.Cascade));
+            // Son proyecciones de solo lectura sobre las relaciones, no navegaciones: sin esto, EF inventa una
+            // relación con Sport y otra con AthleteSkill que no existen en el modelo.
+            builder.Ignore(athlete => athlete.PracticedSports);
+            builder.Ignore(athlete => athlete.DeclaredSkills);
 
-            // Se declara desde el lado principal para que EF use el backing field de la colección.
-            builder.HasMany(athlete => athlete.DeclaredSkills)
+            // Se declara desde el lado principal para que EF use el backing field de la colección. La relación
+            // conserva las maniobras cuando el deporte deja de practicarse, así que no se mapea el deporte
+            // como muchos-a-muchos.
+            builder.HasMany(athlete => athlete.PracticedSportRelations)
                 .WithOne()
-                .HasForeignKey(athleteSkill => athleteSkill.AthleteId)
+                .HasForeignKey(athleteSport => athleteSport.AthleteId)
                 .OnDelete(DeleteBehavior.Cascade);
         }
     }

@@ -67,5 +67,33 @@ namespace HSoft.SocialSchool.Api.Controllers
 
             return Ok(result.Value);
         }
+
+        /// <summary>
+        /// Actualiza los datos editables del perfil del deportista autenticado.
+        /// </summary>
+        /// <remarks>
+        /// Se editan la biografía, el país, la ciudad, la fecha de nacimiento y los deportes que practica. El
+        /// conjunto de deportes reemplaza al anterior: los que no lleguen se dejan de practicar, conservando sus
+        /// maniobras y las puntuaciones recibidas. El nick, el nombre, los apellidos y la foto no se pueden
+        /// cambiar por esta vía. La respuesta es el mismo objeto que devuelve la consulta.
+        /// </remarks>
+        /// <param name="command">Datos editables del perfil.</param>
+        /// <param name="cancellationToken">Token de cancelación de la petición.</param>
+        /// <returns>El perfil actualizado; <c>400</c> si la cuenta no puede editarse o los datos no son válidos.</returns>
+        [HttpPut("me")]
+        [ProducesResponseType<MyProfileResponse>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> UpdateMyProfile(
+            [FromBody] UpdateMyProfileCommand command,
+            CancellationToken cancellationToken)
+        {
+            var result = await _mediator.Send(command, cancellationToken);
+
+            if (result.IsFailure)
+                return Problem(detail: result.Error, statusCode: StatusCodes.Status400BadRequest);
+
+            return Ok(result.Value);
+        }
     }
 }

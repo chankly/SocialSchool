@@ -10,8 +10,7 @@ namespace HSoft.SocialSchool.Domain.Entities.Athletes
     {
         private const int MinimumAge = 18;
 
-        private readonly List<Sport> _practicedSports = [];
-        private readonly List<AthleteSkill> _declaredSkills = [];
+        private readonly List<AthleteSport> _practicedSportRelations = [];
 
         public string FirstName { get; private set; } = string.Empty;
         public string LastName { get; private set; } = string.Empty;
@@ -21,8 +20,26 @@ namespace HSoft.SocialSchool.Domain.Entities.Athletes
         public string? ProfilePictureUrl { get; private set; }
         public string? Biography { get; private set; }
 
-        public IReadOnlyCollection<Sport> PracticedSports => _practicedSports.AsReadOnly();
-        public IReadOnlyCollection<AthleteSkill> DeclaredSkills => _declaredSkills.AsReadOnly();
+        /// <summary>Deportes que practica en la actualidad; los que ha dejado no se listan.</summary>
+        public IReadOnlyCollection<Sport> PracticedSports =>
+            _practicedSportRelations
+                .Where(relation => relation.IsActive)
+                .Select(relation => relation.Sport)
+                .ToList()
+                .AsReadOnly();
+
+        /// <summary>
+        /// Relaciones con los deportes, incluidas las de los que ha dejado de practicar. Son las que conservan
+        /// sus maniobras declaradas y las puntuaciones recibidas.
+        /// </summary>
+        public IReadOnlyCollection<AthleteSport> PracticedSportRelations =>
+            _practicedSportRelations.AsReadOnly();
+
+        public IReadOnlyCollection<AthleteSkill> DeclaredSkills =>
+            _practicedSportRelations
+                .SelectMany(relation => relation.DeclaredSkills)
+                .ToList()
+                .AsReadOnly();
 
         private Athlete() { }
 
@@ -41,10 +58,7 @@ namespace HSoft.SocialSchool.Domain.Entities.Athletes
         {
             ValidateName(firstName, nameof(firstName));
             ValidateName(lastName, nameof(lastName));
-
-            var oldestAllowedDateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-MinimumAge);
-            if (dateOfBirth > oldestAllowedDateOfBirth)
-                throw new ArgumentException($"The athlete must be at least {MinimumAge} years old.", nameof(dateOfBirth));
+            ValidateMinimumAge(dateOfBirth);
 
             return new Athlete(id)
             {
@@ -75,58 +89,91 @@ namespace HSoft.SocialSchool.Domain.Entities.Athletes
             ProfilePictureUrl = profilePictureUrl;
         }
 
-        /// <summary>Marca un deporte como practicado por el deportista.</summary>
-        public void AddPracticedSport(Sport sport)
+        /// <summary>Cambia la fecha de nacimiento; la nueva también debe acreditar la mayoría de edad.</summary>
+        public void ChangeDateOfBirth(DateOnly dateOfBirth)
         {
-            if (sport is null)
-                throw new ArgumentNullException(nameof(sport));
-
-            if (_practicedSports.Contains(sport))
-                throw new InvalidOperationException("The athlete already practises this sport.");
-
-            _practicedSports.Add(sport);
+            ValidateMinimumAge(dateOfBirth);
+            DateOfBirth = dateOfBirth;
         }
 
-        public void RemovePracticedSport(Sport sport)
+        /// <summary>
+        /// Empieza a practicar un deporte, o vuelve a practicarlo si lo había dejado: en ese caso se reactiva
+        /// la relación que conserva sus maniobras.
+        /// </summary>
+        public void StartPracticingSport(Sport sport)
         {
             if (sport is null)
                 throw new ArgumentNullException(nameof(sport));
 
-            _practicedSports.Remove(sport);
+            var relation = _practicedSportRelations.FirstOrDefault(x => x.SportId == sport.Id);
+
+            if (relation is null)
+            {
+                _practicedSportRelations.Add(AthleteSport.Create(this, sport));
+                return;
+            }
+
+            relation.Activate();
+        }
+
+        /// <summary>
+        /// Deja de practicar un deporte. La relación no se borra: sus maniobras y las puntuaciones recibidas
+        /// se conservan y vuelven a estar disponibles si lo retoma.
+        /// </summary>
+        public void StopPracticingSport(Sport sport)
+        {
+            if (sport is null)
+                throw new ArgumentNullException(nameof(sport));
+
+            var relation = _practicedSportRelations.FirstOrDefault(x => x.SportId == sport.Id && x.IsActive);
+
+            if (relation is null)
+                throw new InvalidOperationException("The athlete does not practise this sport.");
+
+            relation.Deactivate();
         }
 
         /// <summary>
         /// Declara que el deportista domina una maniobra del catálogo. Solo se admiten maniobras de los
-        /// deportes que practica, y una misma maniobra no puede declararse dos veces.
+        /// deportes que practica en la actualidad, y una misma maniobra no puede declararse dos veces.
         /// </summary>
         public void DeclareSkill(Skill skill)
         {
             if (skill is null)
                 throw new ArgumentNullException(nameof(skill));
 
-            if (!_practicedSports.Any(x => x.Id == skill.SportId))
+            var relation = _practicedSportRelations
+                .SingleOrDefault(x => x.SportId == skill.SportId && x.IsActive);
+
+            if (relation is null)
                 throw new InvalidOperationException("The athlete can only declare skills of the sports they practise.");
 
-            if (_declaredSkills.Any(x => x.SkillId == skill.Id))
-                throw new InvalidOperationException("The athlete has already declared this skill.");
-
-            _declaredSkills.Add(AthleteSkill.Create(this, skill.Id));
+            relation.DeclareSkill(skill);
         }
 
         /// <summary>Vuelve a habilitar una maniobra declarada conservando el histórico de puntuaciones.</summary>
-        public void EnableSkill(Guid skillId) => FindDeclaredSkill(skillId).Enable();
+        public void EnableSkill(Guid skillId) => FindRelationWithSkill(skillId).EnableSkill(skillId);
 
         /// <summary>Deshabilita una maniobra declarada sin borrar sus puntuaciones.</summary>
-        public void DisableSkill(Guid skillId) => FindDeclaredSkill(skillId).Disable();
+        public void DisableSkill(Guid skillId) => FindRelationWithSkill(skillId).DisableSkill(skillId);
 
-        private AthleteSkill FindDeclaredSkill(Guid skillId)
+        private AthleteSport FindRelationWithSkill(Guid skillId)
         {
-            var declaredSkill = _declaredSkills.SingleOrDefault(x => x.SkillId == skillId);
+            var relation = _practicedSportRelations
+                .FirstOrDefault(x => x.DeclaredSkills.Any(declaredSkill => declaredSkill.SkillId == skillId));
 
-            if (declaredSkill is null)
+            if (relation is null)
                 throw new InvalidOperationException("The athlete has not declared this skill.");
 
-            return declaredSkill;
+            return relation;
+        }
+
+        private static void ValidateMinimumAge(DateOnly dateOfBirth)
+        {
+            var oldestAllowedDateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-MinimumAge);
+
+            if (dateOfBirth > oldestAllowedDateOfBirth)
+                throw new ArgumentException($"The athlete must be at least {MinimumAge} years old.", nameof(dateOfBirth));
         }
 
         private static void ValidateName(string value, string parameterName)
