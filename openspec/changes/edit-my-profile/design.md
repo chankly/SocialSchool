@@ -77,11 +77,16 @@ reclamando la maniobra. Desactivar un deporte **no escribe** en sus maniobras. U
 puntuar solo si su deporte está activo y ella misma está habilitada, de modo que reactivar el deporte devuelve
 a la vista lo que estaba habilitado y respeta lo que el usuario había deshabilitado.
 
-### 5. Carga rastreada con deportes y maniobras
+### 5. Carga rastreada con las relaciones de deporte
 
-Se añade `IAthleteRepository.GetByIdWithSportsAsync`, rastreado y con las dos colecciones incluidas. La carga
-existente es de solo lectura y `GetById` no trae deportes: editar con cualquiera de las dos haría que los
-borrados no surtieran efecto y que las altas intentaran insertar relaciones que ya existen.
+Se añade `IAthleteRepository.GetByIdWithSportsAsync`, rastreado y con la colección de relaciones de deporte y
+su deporte incluidos. La carga existente es de solo lectura y `GetById` no trae deportes: editar con
+cualquiera de las dos haría que los borrados no surtieran efecto y que las altas intentaran insertar
+relaciones que ya existen.
+
+Las maniobras **no** se incluyen: editar deportes no las toca y cargar dos colecciones en la misma consulta
+multiplica las filas —EF avisa con `MultipleCollectionIncludeWarning`—. Cuando exista la edición de
+maniobras necesitará su propia carga, probablemente con `AsSplitQuery`.
 
 ### 6. `400` para los estados que impiden editar
 

@@ -17,8 +17,6 @@ namespace HSoft.SocialSchool.Persistence.Repositories
             _dbContext.Set<Athlete>()
                 .Include(athlete => athlete.PracticedSportRelations)
                     .ThenInclude(relation => relation.Sport)
-                .Include(athlete => athlete.PracticedSportRelations)
-                    .ThenInclude(relation => relation.DeclaredSkills)
                 .FirstOrDefaultAsync(athlete => athlete.Id == id, cancellationToken);
 
         public async Task<IReadOnlyList<Athlete>> GetByIdsReadOnlyAsync(
