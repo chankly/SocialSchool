@@ -5,7 +5,16 @@
 
 <PageHeader Eyebrow="Mi cuenta"
             Title="Mi perfil"
-            Subtitle="Consulta tu perfil. Si todavía no lo has creado, aquí encontrarás el formulario para completarlo.">
+            Subtitle="Consulta tu perfil y cambia tus datos cuando lo necesites. Si todavía no lo has creado, aquí encontrarás el formulario para completarlo.">
+    <Actions>
+        @if (!_editing && ProfileState.Profile is { AccountType: AccountType.Athlete })
+        {
+            <button type="button" class="btn btn-primary" @onclick="StartEditing">
+                <Icon Name="edit" Size="18" />
+                Editar perfil
+            </button>
+        }
+    </Actions>
 </PageHeader>
 
 @if (ProfileState.Status is ProfileLoadStatus.Unknown or ProfileLoadStatus.Loading)
@@ -88,13 +97,26 @@ else if (ProfileState.Profile is { } profile)
         </Alert>
     }
 
-    <ProfileView Profile="@profile" />
+    @if (_saved)
+    {
+        <Alert Tone="UiTone.Success" Title="Perfil actualizado" IconName="check">
+            <p class="alert-text">Los cambios se han guardado.</p>
+        </Alert>
+    }
+
+    @if (_editing)
+    {
+        <AthleteProfileEditForm Profile="@profile" OnSaved="HandleSaved" OnCancel="HandleCancelEdit" />
+    }
+    else
+    {
+        <ProfileView Profile="@profile" />
+    }
 
     <div class="inline-note">
         <Icon Name="lock" Size="16" />
         <p>
             El nick <strong>@("@")@profile.Nickname</strong> es único e inmutable.
-            La edición del resto de campos llegará más adelante.
         </p>
     </div>
 }
@@ -107,6 +129,8 @@ else
 
 @code {
     private bool _created;
+    private bool _editing;
+    private bool _saved;
 
     private string SessionTypeText => Session.AccountType is { } accountType
         ? accountType.ToDisplayName()
@@ -131,7 +155,12 @@ else
         ProfileState.Changed -= HandleProfileStateChanged;
     }
 
-    private void HandleSessionChanged() => _created = false;
+    private void HandleSessionChanged()
+    {
+        _created = false;
+        _editing = false;
+        _saved = false;
+    }
 
     private void HandleProfileStateChanged() => _ = InvokeAsync(StateHasChanged);
 
@@ -140,6 +169,21 @@ else
         _created = true;
         ProfileState.ApplyProfile(profile);
     }
+
+    private void StartEditing()
+    {
+        _editing = true;
+        _saved = false;
+    }
+
+    private void HandleSaved(ProfileResponse profile)
+    {
+        _editing = false;
+        _saved = true;
+        ProfileState.ApplyProfile(profile);
+    }
+
+    private void HandleCancelEdit() => _editing = false;
 
     private async Task RetryAsync() => await ProfileState.LoadAsync(force: true);
 }

@@ -19,21 +19,6 @@ namespace HSoft.SocialSchool.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.9")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
-            modelBuilder.Entity("AthleteSports", b =>
-                {
-                    b.Property<Guid>("AthleteId")
-                        .HasColumnType("char(36)");
-
-                    b.Property<Guid>("SportId")
-                        .HasColumnType("char(36)");
-
-                    b.HasKey("AthleteId", "SportId");
-
-                    b.HasIndex("SportId");
-
-                    b.ToTable("AthleteSports");
-                });
-
             modelBuilder.Entity("HSoft.SocialSchool.Domain.Entities.Athletes.Athlete", b =>
                 {
                     b.Property<Guid>("Id")
@@ -53,7 +38,7 @@ namespace HSoft.SocialSchool.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
-                    b.Property<DateOnly>("DateOfBirth")
+                    b.Property<DateTime>("DateOfBirth")
                         .HasColumnType("date");
 
                     b.Property<string>("FirstName")
@@ -80,7 +65,7 @@ namespace HSoft.SocialSchool.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("char(36)");
 
-                    b.Property<Guid>("AthleteId")
+                    b.Property<Guid>("AthleteSportId")
                         .HasColumnType("char(36)");
 
                     b.Property<DateTime>("DeclaredAt")
@@ -96,11 +81,36 @@ namespace HSoft.SocialSchool.Persistence.Migrations
 
                     b.HasIndex("SkillId");
 
-                    b.HasIndex("AthleteId", "SkillId")
+                    b.HasIndex("AthleteSportId", "SkillId")
                         .IsUnique()
-                        .HasDatabaseName("IX_AthleteSkills_AthleteId_SkillId");
+                        .HasDatabaseName("IX_AthleteSkills_AthleteSportId_SkillId");
 
                     b.ToTable("AthleteSkills", (string)null);
+                });
+
+            modelBuilder.Entity("HSoft.SocialSchool.Domain.Entities.Athletes.AthleteSport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("AthleteId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<Guid>("SportId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SportId");
+
+                    b.HasIndex("AthleteId", "SportId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_AthleteSports_AthleteId_SportId");
+
+                    b.ToTable("AthleteSports", (string)null);
                 });
 
             modelBuilder.Entity("HSoft.SocialSchool.Domain.Entities.Attendances.SchoolAttendance", b =>
@@ -656,21 +666,6 @@ namespace HSoft.SocialSchool.Persistence.Migrations
                     b.ToTable("Users", (string)null);
                 });
 
-            modelBuilder.Entity("AthleteSports", b =>
-                {
-                    b.HasOne("HSoft.SocialSchool.Domain.Entities.Athletes.Athlete", null)
-                        .WithMany()
-                        .HasForeignKey("AthleteId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("HSoft.SocialSchool.Domain.Entities.Sports.Sport", null)
-                        .WithMany()
-                        .HasForeignKey("SportId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("HSoft.SocialSchool.Domain.Entities.Athletes.Athlete", b =>
                 {
                     b.HasOne("HSoft.SocialSchool.Domain.Entities.Users.User", null)
@@ -682,9 +677,9 @@ namespace HSoft.SocialSchool.Persistence.Migrations
 
             modelBuilder.Entity("HSoft.SocialSchool.Domain.Entities.Athletes.AthleteSkill", b =>
                 {
-                    b.HasOne("HSoft.SocialSchool.Domain.Entities.Athletes.Athlete", null)
+                    b.HasOne("HSoft.SocialSchool.Domain.Entities.Athletes.AthleteSport", null)
                         .WithMany("DeclaredSkills")
-                        .HasForeignKey("AthleteId")
+                        .HasForeignKey("AthleteSportId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -693,6 +688,23 @@ namespace HSoft.SocialSchool.Persistence.Migrations
                         .HasForeignKey("SkillId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("HSoft.SocialSchool.Domain.Entities.Athletes.AthleteSport", b =>
+                {
+                    b.HasOne("HSoft.SocialSchool.Domain.Entities.Athletes.Athlete", null)
+                        .WithMany("PracticedSportRelations")
+                        .HasForeignKey("AthleteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HSoft.SocialSchool.Domain.Entities.Sports.Sport", "Sport")
+                        .WithMany()
+                        .HasForeignKey("SportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Sport");
                 });
 
             modelBuilder.Entity("HSoft.SocialSchool.Domain.Entities.Attendances.SchoolAttendance", b =>
@@ -882,6 +894,11 @@ namespace HSoft.SocialSchool.Persistence.Migrations
                 });
 
             modelBuilder.Entity("HSoft.SocialSchool.Domain.Entities.Athletes.Athlete", b =>
+                {
+                    b.Navigation("PracticedSportRelations");
+                });
+
+            modelBuilder.Entity("HSoft.SocialSchool.Domain.Entities.Athletes.AthleteSport", b =>
                 {
                     b.Navigation("DeclaredSkills");
                 });

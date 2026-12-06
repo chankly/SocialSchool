@@ -5,7 +5,7 @@
 > **Alcance:** cliente Blazor WebAssembly independiente del backend. No modifica ni referencia
 > `Api`, `Application`, `Domain` ni `Persistence`.
 >
-> **Endpoints que consume:** `GET`/`POST /api/user/profile/me`, `GET /api/sports`,
+> **Endpoints que consume:** `GET`/`POST`/`PUT /api/user/profile/me`, `GET /api/sports`,
 > `GET /api/schools`, `GET /api/schools/{id}`, `GET /api/friends`,
 > `POST /api/friends/requests`, `POST /api/friends/requests/{id}/accept|reject`,
 > `DELETE /api/friends/requests/{id}` y `DELETE /api/friends/{userId}`.
@@ -119,14 +119,16 @@ la mantiene `OidcSessionService`. La consulta `GET /api/user/profile/me` decide 
 | **401** | Tarjeta de «no hay sesión» con el botón de acceso |
 
 En las dos sesiones sin perfil, rellena el formulario y envíalo: se crea contra
-`POST /api/user/profile/me`, la pantalla pasa a la vista de **200** y el nick queda fijado.
+`POST /api/user/profile/me`, la pantalla pasa a la vista de **200** y el nick queda fijado. Con perfil
+de deportista, el botón **Editar perfil** abre un formulario que guarda contra `PUT /api/user/profile/me`
+la biografía, el país, la ciudad, la fecha de nacimiento y los deportes que practica.
 
 ## Páginas creadas
 
 | Ruta | Página | Contenido |
 |---|---|---|
 | `/` | Inicio | Saludo, resumen de la cuenta, pilares del producto y accesos a amistades y escuelas |
-| `/profile` | **Mi perfil** | Tu perfil cuando ya existe, o el formulario de alta del tipo de cuenta, con validación y aviso para escuelas |
+| `/profile` | **Mi perfil** | Tu perfil, con edición de los datos del deportista, o el formulario de alta del tipo de cuenta, con validación y aviso para escuelas |
 | `/friends` | Amistades | Amigos, solicitudes recibidas/enviadas y cuentas por descubrir; aceptar, rechazar, cancelar, quitar y enviar |
 | `/schools` | Escuelas | Directorio con búsqueda por nombre/ciudad/deporte y filtro por deporte |
 | `/schools/{id}` | Detalle de escuela | Perfil público, contacto, servicios, asistentes y solicitud de amistad |
@@ -140,7 +142,7 @@ Todos son HTTP contra la API, con el bearer que pone `ApiAuthorizationMessageHan
 | Contrato | Implementación | Responsabilidad | Endpoints |
 |---|---|---|---|
 | `ISessionService` | `OidcSessionService` | Identidad y tipo de cuenta; notifica cambios | — (claims del token) |
-| `IProfileService` | `HttpProfileService` | Consulta y alta del perfil propio | `GET`/`POST /api/user/profile/me` |
+| `IProfileService` | `HttpProfileService` | Consulta, alta y edición del perfil propio | `GET`/`POST`/`PUT /api/user/profile/me` |
 | `ISportsService` | `HttpSportsService` | Catálogo de deportes para los formularios | `GET /api/sports` |
 | `IFriendsService` | `HttpFriendsService` | Amistades, solicitudes y cuentas invitables, con sus acciones | `GET /api/friends` y las cinco acciones |
 | `ISchoolsService` | `HttpSchoolsService` | Directorio y ficha pública de escuelas | `GET /api/schools`, `GET /api/schools/{id}` |
@@ -209,7 +211,8 @@ muestra el motivo.
 HSoft.SocialSchool.Web/
 ├── Components/
 │   ├── Layout/            MainLayout, NavMenu
-│   ├── Profile/           ProfileView, AthleteProfileForm, SchoolProfileForm
+│   ├── Profile/           ProfileView, AthleteProfileForm, AthleteProfileEditForm,
+│   │                      SchoolProfileForm
 │   └── Shared/            Icon, Avatar, Pill, Alert, PageHeader, FormField,
 │                          EmptyState, LoadingPanel, UiTone
 ├── Pages/

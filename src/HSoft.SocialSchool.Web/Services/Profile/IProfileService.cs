@@ -4,7 +4,7 @@ namespace HSoft.SocialSchool.Web.Services.Profile;
 
 /// <summary>
 /// Perfil propio del usuario autenticado: consulta de <c>GET /api/user/profile/me</c>
-/// (200/204/401) y alta con <c>POST /api/user/profile/me</c>.
+/// (200/204/401), alta con <c>POST /api/user/profile/me</c> y edición con <c>PUT</c>.
 /// </summary>
 public interface IProfileService
 {
@@ -27,5 +27,13 @@ public interface IProfileService
     /// <summary>Da de alta el perfil de una escuela.</summary>
     Task<ProfileSaveResult> CreateSchoolProfileAsync(
         CreateSchoolProfileRequest request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Actualiza los datos editables del perfil de un deportista y devuelve el perfil guardado, con la
+    /// misma forma que la consulta. Los deportes que no lleguen se dejan de practicar.
+    /// </summary>
+    Task<ProfileSaveResult> UpdateAthleteProfileAsync(
+        UpdateAthleteProfileRequest request,
         CancellationToken cancellationToken = default);
 }

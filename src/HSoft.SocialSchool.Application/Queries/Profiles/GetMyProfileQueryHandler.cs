@@ -63,26 +63,7 @@ namespace HSoft.SocialSchool.Application.Queries.Profiles
             if (athlete is null)
                 return Result.Success<MyProfileResponse?>(null);
 
-            var practicedSports = athlete.PracticedSports
-                .Select(sport => new SportResponse(sport.Id, sport.Name))
-                .ToList();
-
-            return Result.Success<MyProfileResponse?>(new MyProfileResponse(
-                user.Id,
-                user.Nickname,
-                user.Email,
-                user.AccountType,
-                user.AccountStatus,
-                new AthleteProfileResponse(
-                    athlete.FirstName,
-                    athlete.LastName,
-                    athlete.DateOfBirth,
-                    athlete.Country,
-                    athlete.City,
-                    athlete.ProfilePictureUrl,
-                    athlete.Biography,
-                    practicedSports),
-                null));
+            return Result.Success<MyProfileResponse?>(ProfileResponseFactory.ForAthlete(user, athlete));
         }
 
         private async Task<Result<MyProfileResponse?>> BuildSchoolProfileAsync(
@@ -94,23 +75,7 @@ namespace HSoft.SocialSchool.Application.Queries.Profiles
             if (school is null)
                 return Result.Success<MyProfileResponse?>(null);
 
-            return Result.Success<MyProfileResponse?>(new MyProfileResponse(
-                user.Id,
-                user.Nickname,
-                user.Email,
-                user.AccountType,
-                user.AccountStatus,
-                null,
-                new SchoolProfileResponse(
-                    school.Name,
-                    school.LogoUrl,
-                    school.SportId,
-                    school.Description,
-                    school.Country,
-                    school.City,
-                    school.ContactEmail,
-                    school.Phone,
-                    school.Website)));
+            return Result.Success<MyProfileResponse?>(ProfileResponseFactory.ForSchool(user, school));
         }
     }
 }

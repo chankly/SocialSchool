@@ -120,22 +120,7 @@ public sealed class HttpProfileService(HttpClient httpClient) : IProfileService
         try
         {
             using var response = await httpClient.PostAsJsonAsync(Endpoint, body, JsonOptions, cancellationToken);
-
-            if (response.StatusCode == HttpStatusCode.Unauthorized)
-            {
-                return new ProfileSaveResult.Unauthorized();
-            }
-
-            if (!response.IsSuccessStatusCode)
-            {
-                var detail = await ReadProblemDetailAsync(response, cancellationToken);
-                return MapFailure(response.StatusCode, detail);
-            }
-
-            var profile = await response.Content.ReadFromJsonAsync<ProfileResponse>(JsonOptions, cancellationToken);
-            return profile is null
-                ? new ProfileSaveResult.Failure("La API ha guardado el perfil pero no ha devuelto sus datos.")
-                : new ProfileSaveResult.Success(profile);
+            return await ReadSaveResponseAsync(response, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -146,6 +131,62 @@ public sealed class HttpProfileService(HttpClient httpClient) : IProfileService
             return new ProfileSaveResult.Failure(
                 "No se ha podido guardar el perfil. Comprueba la conexión e inténtalo de nuevo.");
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<ProfileSaveResult> UpdateAthleteProfileAsync(
+        UpdateAthleteProfileRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (request.DateOfBirth is not { } dateOfBirth)
+        {
+            return new ProfileSaveResult.Failure("La fecha de nacimiento es obligatoria.");
+        }
+
+        var body = new UpdateAthleteProfileBody(
+            request.Country.Trim().ToUpperInvariant(),
+            request.City.Trim(),
+            DateOnly.FromDateTime(dateOfBirth),
+            NormalizeOptional(request.Biography),
+            request.PracticedSportIds.ToList());
+
+        try
+        {
+            using var response = await httpClient.PutAsJsonAsync(Endpoint, body, JsonOptions, cancellationToken);
+            return await ReadSaveResponseAsync(response, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return new ProfileSaveResult.Failure(
+                "No se ha podido guardar el perfil. Comprueba la conexión e inténtalo de nuevo.");
+        }
+    }
+
+    private async Task<ProfileSaveResult> ReadSaveResponseAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            return new ProfileSaveResult.Unauthorized();
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var detail = await ReadProblemDetailAsync(response, cancellationToken);
+            return MapFailure(response.StatusCode, detail);
+        }
+
+        var profile = await response.Content.ReadFromJsonAsync<ProfileResponse>(JsonOptions, cancellationToken);
+        return profile is null
+            ? new ProfileSaveResult.Failure("La API ha guardado el perfil pero no ha devuelto sus datos.")
+            : new ProfileSaveResult.Success(profile);
     }
 
     private static ProfileSaveResult MapFailure(HttpStatusCode statusCode, string? detail)
@@ -188,4 +229,11 @@ public sealed class HttpProfileService(HttpClient httpClient) : IProfileService
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private sealed record ProblemDetail(string? Detail);
+
+    private sealed record UpdateAthleteProfileBody(
+        string Country,
+        string City,
+        DateOnly DateOfBirth,
+        string? Biography,
+        List<Guid> PracticedSportIds);
 }

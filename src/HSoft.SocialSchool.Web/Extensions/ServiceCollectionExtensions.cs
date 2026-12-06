@@ -41,6 +41,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IValidator<CreateAthleteProfileRequest>, CreateAthleteProfileRequestValidator>();
         services.AddSingleton<IValidator<CreateSchoolProfileRequest>, CreateSchoolProfileRequestValidator>();
+        services.AddSingleton<IValidator<UpdateAthleteProfileRequest>, UpdateAthleteProfileRequestValidator>();
 
         // Sin configuración completa no hay nada que consultar: App.razor pinta el aviso.
         if (!settings.IsConfigured)

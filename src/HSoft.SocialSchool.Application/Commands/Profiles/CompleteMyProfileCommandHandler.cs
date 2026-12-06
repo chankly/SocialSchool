@@ -129,11 +129,11 @@ namespace HSoft.SocialSchool.Application.Commands.Profiles
 
             // Se respeta el orden del formulario; los identificadores ya se han deduplicado.
             foreach (var sport in sportIds.Select(id => sports.Single(sport => sport.Id == id)))
-                athlete.AddPracticedSport(sport);
+                athlete.StartPracticingSport(sport);
 
             await _athleteRepository.Add(athlete);
 
-            return Result.Success(BuildAthleteProfile(user, athlete));
+            return Result.Success(ProfileResponseFactory.ForAthlete(user, athlete));
         }
 
         private async Task<Result<MyProfileResponse>> CompleteSchoolProfileAsync(
@@ -175,46 +175,7 @@ namespace HSoft.SocialSchool.Application.Commands.Profiles
 
             await _schoolRepository.Add(school);
 
-            return Result.Success(BuildSchoolProfile(user, school));
+            return Result.Success(ProfileResponseFactory.ForSchool(user, school));
         }
-
-        private static MyProfileResponse BuildAthleteProfile(User user, Athlete athlete) =>
-            new(
-                user.Id,
-                user.Nickname ?? string.Empty,
-                user.Email,
-                user.AccountType,
-                user.AccountStatus,
-                new AthleteProfileResponse(
-                    athlete.FirstName,
-                    athlete.LastName,
-                    athlete.DateOfBirth,
-                    athlete.Country,
-                    athlete.City,
-                    athlete.ProfilePictureUrl,
-                    athlete.Biography,
-                    athlete.PracticedSports
-                        .Select(sport => new SportResponse(sport.Id, sport.Name))
-                        .ToList()),
-                null);
-
-        private static MyProfileResponse BuildSchoolProfile(User user, School school) =>
-            new(
-                user.Id,
-                user.Nickname ?? string.Empty,
-                user.Email,
-                user.AccountType,
-                user.AccountStatus,
-                null,
-                new SchoolProfileResponse(
-                    school.Name,
-                    school.LogoUrl,
-                    school.SportId,
-                    school.Description,
-                    school.Country,
-                    school.City,
-                    school.ContactEmail,
-                    school.Phone,
-                    school.Website));
     }
 }

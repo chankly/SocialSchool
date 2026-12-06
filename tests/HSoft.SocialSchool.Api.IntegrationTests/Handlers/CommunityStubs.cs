@@ -253,6 +253,11 @@ namespace HSoft.SocialSchool.Api.IntegrationTests.Handlers
             CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        public Task<Athlete?> GetByIdWithSportsAsync(
+            Guid id,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<IReadOnlyList<Athlete>> GetByIdsReadOnlyAsync(
             IReadOnlyList<Guid> athleteIds,
             CancellationToken cancellationToken = default) =>

@@ -13,6 +13,15 @@ namespace HSoft.SocialSchool.Application.Repositories
         Task<Athlete?> GetByIdWithSportsReadOnlyAsync(Guid id, CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Devuelve el perfil del deportista <b>rastreado</b> por el contexto, con todas sus relaciones de
+        /// deporte —también las de los deportes que ha dejado— y el deporte de cada una. Es la carga que
+        /// necesita la edición: con la colección vacía, los cambios de deporte no se guardarían como se espera.
+        /// Las maniobras no se incluyen porque editarlas no forma parte de este caso de uso, y cargar dos
+        /// colecciones en la misma consulta multiplica las filas.
+        /// </summary>
+        Task<Athlete?> GetByIdWithSportsAsync(Guid id, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Devuelve los perfiles de deportista cuyo identificador está en la lista, sin rastrear. Sirve para
         /// resolver la ciudad de las cuentas invitables sin cargar sus agregados completos.
         /// </summary>
