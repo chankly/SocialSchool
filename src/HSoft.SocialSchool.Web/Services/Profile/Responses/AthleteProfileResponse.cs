@@ -12,4 +12,5 @@ public sealed record AthleteProfileResponse(
     string City,
     string? ProfilePictureUrl,
     string? Biography,
-    List<SportSummary> PracticedSports);
+    List<SportSummary> PracticedSports,
+    List<SkillSummary> Skills);

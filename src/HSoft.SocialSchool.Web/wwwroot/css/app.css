@@ -1184,6 +1184,24 @@ textarea.input {
     font-weight: 600;
 }
 
+.skill-group {
+    display: grid;
+    gap: 8px;
+}
+
+.skill-group + .skill-group {
+    margin-top: 14px;
+}
+
+.skill-group-title {
+    color: var(--ink-soft);
+    font-size: .82rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    margin: 0;
+    text-transform: uppercase;
+}
+
 /* --------------------------------------------------------------------------
    Amistades
    -------------------------------------------------------------------------- */

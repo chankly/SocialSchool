@@ -121,14 +121,15 @@ la mantiene `OidcSessionService`. La consulta `GET /api/user/profile/me` decide 
 En las dos sesiones sin perfil, rellena el formulario y envíalo: se crea contra
 `POST /api/user/profile/me`, la pantalla pasa a la vista de **200** y el nick queda fijado. Con perfil
 de deportista, el botón **Editar perfil** abre un formulario que guarda contra `PUT /api/user/profile/me`
-la biografía, el país, la ciudad, la fecha de nacimiento y los deportes que practica.
+la biografía, el país, la ciudad, la fecha de nacimiento, los deportes que practica y las maniobras que
+domina; la vista enseña estas últimas agrupadas por deporte practicado.
 
 ## Páginas creadas
 
 | Ruta | Página | Contenido |
 |---|---|---|
 | `/` | Inicio | Saludo, resumen de la cuenta, pilares del producto y accesos a amistades y escuelas |
-| `/profile` | **Mi perfil** | Tu perfil, con edición de los datos del deportista, o el formulario de alta del tipo de cuenta, con validación y aviso para escuelas |
+| `/profile` | **Mi perfil** | Tu perfil, con edición de los datos, los deportes y las maniobras del deportista, o el formulario de alta del tipo de cuenta, con validación y aviso para escuelas |
 | `/friends` | Amistades | Amigos, solicitudes recibidas/enviadas y cuentas por descubrir; aceptar, rechazar, cancelar, quitar y enviar |
 | `/schools` | Escuelas | Directorio con búsqueda por nombre/ciudad/deporte y filtro por deporte |
 | `/schools/{id}` | Detalle de escuela | Perfil público, contacto, servicios, asistentes y solicitud de amistad |
@@ -143,7 +144,7 @@ Todos son HTTP contra la API, con el bearer que pone `ApiAuthorizationMessageHan
 |---|---|---|---|
 | `ISessionService` | `OidcSessionService` | Identidad y tipo de cuenta; notifica cambios | — (claims del token) |
 | `IProfileService` | `HttpProfileService` | Consulta, alta y edición del perfil propio | `GET`/`POST`/`PUT /api/user/profile/me` |
-| `ISportsService` | `HttpSportsService` | Catálogo de deportes para los formularios | `GET /api/sports` |
+| `ISportsService` | `HttpSportsService` | Catálogo de deportes con sus maniobras para los formularios | `GET /api/sports` |
 | `IFriendsService` | `HttpFriendsService` | Amistades, solicitudes y cuentas invitables, con sus acciones | `GET /api/friends` y las cinco acciones |
 | `ISchoolsService` | `HttpSchoolsService` | Directorio y ficha pública de escuelas | `GET /api/schools`, `GET /api/schools/{id}` |
 | `ProfileState` | (estado de UI) | Estado compartido del perfil y deduplicación de consultas | — |
@@ -189,9 +190,12 @@ muestra el motivo.
    formulario; si el mensaje habla del nick, se pinta sobre ese campo y no se pierde lo escrito.
 7. **Fecha de nacimiento:** la respuesta usa `DateOnly`, pero el formulario trabaja con `DateTime?`
    porque es el tipo que mejor encaja con `InputDate`; la conversión se hace en `HttpProfileService`.
-8. **Lo que no devuelve el perfil propio:** maniobras, asistencias y servicios de la escuela no se
-   incluyen en la vista de «mi perfil», tal y como fija el spec de perfil. Los servicios y asistentes
-   sí aparecen en el detalle público de la escuela.
+8. **Maniobras en el perfil propio:** el perfil del deportista trae sus maniobras declaradas habilitadas
+   con el deporte al que pertenecen, incluidas las de los deportes que ha dejado de practicar, para que
+   el formulario las precargue al retomarlos. La vista filtra por los deportes que practica. Las
+   asistencias y los servicios de la escuela siguen sin incluirse en «mi perfil»; los servicios y
+   asistentes aparecen en el detalle público de la escuela. Las maniobras se editan con las del deporte
+   marcado y las de un deporte que se desmarca no se envían, para que el API no las toque.
 9. **Catálogo de países en cliente:** no existe endpoint de referencia, así que se mantiene una lista
    estática en `Models/Common/CountryCatalog.cs`.
 10. **Validación con FluentValidation + `EditForm`:** no se usa `DataAnnotationsValidator`. Los
@@ -254,8 +258,7 @@ HSoft.SocialSchool.Web/
 
 ## Fuera de alcance
 
-- Edición de perfil, catálogo de maniobras y puntuaciones, muro/publicaciones, notificaciones,
-  reportes y subida de imágenes.
+- Puntuaciones, muro/publicaciones, notificaciones, reportes y subida de imágenes.
 - Bloqueos y paginación: el API todavía no expone los bloqueos, y los listados van con un límite fijo
   (50 escuelas y 20 cuentas invitables).
 - Pruebas automatizadas del cliente: la solución no tiene un proyecto de tests para la web.

@@ -74,6 +74,48 @@
                     <ValidationMessage For="() => _model.PracticedSportIds" class="field-error" />
                 }
             </FormField>
+
+            <FormField Label="Maniobras que dominas" SpanTwo="true"
+                       Help="Marca las que dominas de cada deporte que practicas. Si quitas una, conservas sus puntuaciones por si vuelves a marcarla.">
+                @if (_loadingSports)
+                {
+                    <p class="muted">Cargando catálogo de maniobras…</p>
+                }
+                else if (_sportsError is not null)
+                {
+                    <p class="muted">No se han podido cargar las maniobras.</p>
+                }
+                else if (_sports.All(sport => !IsSportSelected(sport.Id)))
+                {
+                    <p class="muted">Marca algún deporte para elegir sus maniobras.</p>
+                }
+                else
+                {
+                    @foreach (var sport in _sports.Where(sport => IsSportSelected(sport.Id)))
+                    {
+                        <div class="skill-group" @key="sport.Id">
+                            <p class="skill-group-title">@sport.Name</p>
+                            @if (sport.Skills.Count == 0)
+                            {
+                                <p class="muted small">@sport.Name no tiene maniobras en el catálogo.</p>
+                            }
+                            else
+                            {
+                                <div class="chip-grid">
+                                    @foreach (var skill in sport.Skills)
+                                    {
+                                        <label class="chip-toggle @(IsSkillSelected(skill.Id) ? "is-selected" : null)" @key="skill.Id">
+                                            <input type="checkbox" checked="@IsSkillSelected(skill.Id)"
+                                                   @onchange="e => ToggleSkill(skill.Id)" />
+                                            <span>@skill.Name</span>
+                                        </label>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </FormField>
         </div>
 
         @if (_submitError is not null)
@@ -82,7 +124,7 @@
         }
 
         <div class="form-actions">
-            <button type="submit" class="btn btn-primary" disabled="@(_busy || _loadingSports)">
+            <button type="submit" class="btn btn-primary" disabled="@(_busy || _loadingSports || _sportsError is not null)">
                 <Icon Name="check" Size="18" />
                 @(_busy ? "Guardando…" : "Guardar cambios")
             </button>
@@ -98,6 +140,7 @@
     private EditContext _editContext = default!;
     private ValidationMessageStore _messageStore = default!;
     private IReadOnlyList<SportResponse> _sports = [];
+    private readonly Dictionary<Guid, Guid> _skillSportById = [];
     private bool _loadingSports = true;
     private string? _sportsError;
     private string? _submitError;
@@ -128,8 +171,17 @@
             City = athlete?.City ?? string.Empty,
             DateOfBirth = athlete is null ? null : athlete.DateOfBirth.ToDateTime(TimeOnly.MinValue),
             Biography = athlete?.Biography,
-            PracticedSportIds = athlete?.PracticedSports.Select(sport => sport.Id).ToList() ?? []
+            PracticedSportIds = athlete?.PracticedSports.Select(sport => sport.Id).ToList() ?? [],
+            DeclaredSkillIds = athlete?.Skills.Select(skill => skill.Id).ToList() ?? []
         };
+
+        if (athlete is not null)
+        {
+            foreach (var skill in athlete.Skills)
+            {
+                _skillSportById[skill.Id] = skill.SportId;
+            }
+        }
 
         _editContext = new EditContext(_model);
         _messageStore = new ValidationMessageStore(_editContext);
@@ -154,6 +206,14 @@
         try
         {
             _sports = await SportsService.GetAllAsync();
+
+            foreach (var sport in _sports)
+            {
+                foreach (var skill in sport.Skills)
+                {
+                    _skillSportById[skill.Id] = sport.Id;
+                }
+            }
         }
         catch (Exception)
         {
@@ -183,6 +243,26 @@
         _messageStore.Clear(new FieldIdentifier(_model, nameof(_model.PracticedSportIds)));
         _editContext.NotifyValidationStateChanged();
     }
+
+    private bool IsSkillSelected(Guid skillId) => _model.DeclaredSkillIds.Contains(skillId);
+
+    private void ToggleSkill(Guid skillId)
+    {
+        if (!_model.DeclaredSkillIds.Remove(skillId))
+        {
+            _model.DeclaredSkillIds.Add(skillId);
+        }
+    }
+
+    /// <summary>
+    /// Maniobras que se envían: solo las de los deportes marcados. Las de un deporte que se deja de marcar se
+    /// conservan en el formulario (vuelven a verse si se remarca) pero no viajan, y el servidor no las toca.
+    /// </summary>
+    private List<Guid> VisibleDeclaredSkillIds() =>
+        _model.DeclaredSkillIds
+            .Where(skillId => _skillSportById.TryGetValue(skillId, out var sportId)
+                && _model.PracticedSportIds.Contains(sportId))
+            .ToList();
 
     private async Task CancelAsync()
     {
@@ -215,7 +295,17 @@
 
         try
         {
-            var result = await ProfileService.UpdateAthleteProfileAsync(_model);
+            var request = new UpdateAthleteProfileRequest
+            {
+                Country = _model.Country,
+                City = _model.City,
+                DateOfBirth = _model.DateOfBirth,
+                Biography = _model.Biography,
+                PracticedSportIds = [.. _model.PracticedSportIds],
+                DeclaredSkillIds = VisibleDeclaredSkillIds()
+            };
+
+            var result = await ProfileService.UpdateAthleteProfileAsync(request);
 
             switch (result)
             {

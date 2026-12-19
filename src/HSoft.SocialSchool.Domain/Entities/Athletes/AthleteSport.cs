@@ -41,37 +41,31 @@ namespace HSoft.SocialSchool.Domain.Entities.Athletes
         internal void Deactivate() => IsActive = false;
 
         /// <summary>
-        /// Declara una maniobra del catálogo. La maniobra tiene que pertenecer a este deporte y no puede
-        /// declararse dos veces.
+        /// Deja declaradas y habilitadas exactamente las maniobras indicadas: declara las que faltan, habilita
+        /// las que estaban deshabilitadas y deshabilita las que sobran. Deshabilitar no borra las puntuaciones.
         /// </summary>
-        internal void DeclareSkill(Skill skill)
+        internal void ApplyDeclaredSkills(IEnumerable<Skill> desiredSkills)
         {
-            if (skill is null)
-                throw new ArgumentNullException(nameof(skill));
+            var desired = desiredSkills.ToList();
 
-            if (skill.SportId != SportId)
-                throw new InvalidOperationException("The skill does not belong to this sport.");
+            foreach (var skill in desired)
+            {
+                if (skill.SportId != SportId)
+                    throw new InvalidOperationException("The skill does not belong to this sport.");
 
-            if (_declaredSkills.Any(x => x.SkillId == skill.Id))
-                throw new InvalidOperationException("The athlete has already declared this skill.");
+                var declaredSkill = _declaredSkills.SingleOrDefault(x => x.SkillId == skill.Id);
 
-            _declaredSkills.Add(AthleteSkill.Create(this, skill.Id));
-        }
+                if (declaredSkill is null)
+                    _declaredSkills.Add(AthleteSkill.Create(this, skill));
+                else
+                    declaredSkill.Enable();
+            }
 
-        /// <summary>Vuelve a habilitar una maniobra declarada conservando el histórico de puntuaciones.</summary>
-        internal void EnableSkill(Guid skillId) => FindDeclaredSkill(skillId).Enable();
-
-        /// <summary>Deshabilita una maniobra declarada sin borrar sus puntuaciones.</summary>
-        internal void DisableSkill(Guid skillId) => FindDeclaredSkill(skillId).Disable();
-
-        private AthleteSkill FindDeclaredSkill(Guid skillId)
-        {
-            var declaredSkill = _declaredSkills.SingleOrDefault(x => x.SkillId == skillId);
-
-            if (declaredSkill is null)
-                throw new InvalidOperationException("The athlete has not declared this skill.");
-
-            return declaredSkill;
+            foreach (var declaredSkill in _declaredSkills.Where(x => x.IsEnabled).ToList())
+            {
+                if (desired.All(skill => skill.Id != declaredSkill.SkillId))
+                    declaredSkill.Disable();
+            }
         }
     }
 }

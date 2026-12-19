@@ -13,8 +13,8 @@ namespace HSoft.SocialSchool.Api.IntegrationTests.Handlers
 {
     /// <summary>
     /// La edición del perfil propio: los datos editables se guardan, el conjunto de deportes reemplaza al
-    /// anterior conservando las maniobras de los deportes que se dejan, y los estados que impiden editar no
-    /// escriben nada.
+    /// anterior conservando las maniobras de los deportes que se dejan, el conjunto de maniobras reemplaza al
+    /// habilitado de los deportes que siguen practicándose y los estados que impiden editar no escriben nada.
     /// </summary>
     public class UpdateMyProfileCommandHandlerTests
     {
@@ -34,7 +34,8 @@ namespace HSoft.SocialSchool.Api.IntegrationTests.Handlers
                 "Lisboa",
                 new DateOnly(1991, 2, 3),
                 "Ahora entreno en la costa.",
-                [skate.Id, surf.Id]);
+                [skate.Id, surf.Id],
+                []);
 
             var result = await CreateHandler(
                     new FakeUserRepository(user),
@@ -126,6 +127,160 @@ namespace HSoft.SocialSchool.Api.IntegrationTests.Handlers
         }
 
         [Fact]
+        public async Task Deportista_declara_una_maniobra()
+        {
+            var user = CreateUser(AccountType.Athlete);
+            var skate = Sport.Create(Guid.NewGuid(), "Skate");
+            var ollie = Skill.Create(Guid.NewGuid(), skate.Id, "Ollie");
+            var athlete = CreateAthlete(user, skate);
+            var athletes = new FakeAthleteRepository(athlete);
+
+            var result = await CreateHandler(
+                    new FakeUserRepository(user),
+                    athletes,
+                    new FakeSportRepository([skate]),
+                    new FakeSkillRepository([ollie]))
+                .Handle(Command([skate.Id], [ollie.Id]), CancellationToken.None);
+
+            Assert.True(result.IsSuccess);
+            var declared = Assert.Single(athlete.DeclaredSkills);
+            Assert.Equal(ollie.Id, declared.SkillId);
+            Assert.True(declared.IsEnabled);
+            Assert.Single(athletes.Updated);
+
+            var block = Assert.IsType<AthleteProfileResponse>(result.Value.Athlete);
+            var responseSkill = Assert.Single(block.Skills);
+            Assert.Equal(ollie.Id, responseSkill.Id);
+            Assert.Equal("Ollie", responseSkill.Name);
+            Assert.Equal(skate.Id, responseSkill.SportId);
+        }
+
+        [Fact]
+        public async Task Retirar_una_maniobra_la_deshabilita_sin_borrarla()
+        {
+            var user = CreateUser(AccountType.Athlete);
+            var skate = Sport.Create(Guid.NewGuid(), "Skate");
+            var ollie = Skill.Create(Guid.NewGuid(), skate.Id, "Ollie");
+            var athlete = CreateAthlete(user, skate);
+            athlete.ApplyDeclaredSkills([ollie]);
+            var athletes = new FakeAthleteRepository(athlete);
+
+            var result = await CreateHandler(
+                    new FakeUserRepository(user),
+                    athletes,
+                    new FakeSportRepository([skate]),
+                    new FakeSkillRepository([ollie]))
+                .Handle(Command([skate.Id]), CancellationToken.None);
+
+            Assert.True(result.IsSuccess);
+
+            // La maniobra no se borra: queda deshabilitada y fuera de la respuesta del perfil.
+            var declared = Assert.Single(athlete.DeclaredSkills);
+            Assert.False(declared.IsEnabled);
+
+            var block = Assert.IsType<AthleteProfileResponse>(result.Value.Athlete);
+            Assert.Empty(block.Skills);
+        }
+
+        [Fact]
+        public async Task Volver_a_declarar_una_maniobra_retirada_la_habilita()
+        {
+            var user = CreateUser(AccountType.Athlete);
+            var skate = Sport.Create(Guid.NewGuid(), "Skate");
+            var ollie = Skill.Create(Guid.NewGuid(), skate.Id, "Ollie");
+            var athlete = CreateAthlete(user, skate);
+            athlete.ApplyDeclaredSkills([ollie]);
+            athlete.ApplyDeclaredSkills([]);
+            var athletes = new FakeAthleteRepository(athlete);
+
+            var result = await CreateHandler(
+                    new FakeUserRepository(user),
+                    athletes,
+                    new FakeSportRepository([skate]),
+                    new FakeSkillRepository([ollie]))
+                .Handle(Command([skate.Id], [ollie.Id]), CancellationToken.None);
+
+            Assert.True(result.IsSuccess);
+            var declared = Assert.Single(athlete.DeclaredSkills);
+            Assert.Equal(ollie.Id, declared.SkillId);
+            Assert.True(declared.IsEnabled);
+
+            var block = Assert.IsType<AthleteProfileResponse>(result.Value.Athlete);
+            Assert.Single(block.Skills);
+        }
+
+        [Fact]
+        public async Task Dejar_de_practicar_un_deporte_no_toca_sus_maniobras()
+        {
+            var user = CreateUser(AccountType.Athlete);
+            var skate = Sport.Create(Guid.NewGuid(), "Skate");
+            var surf = Sport.Create(Guid.NewGuid(), "Surf");
+            var takeOff = Skill.Create(Guid.NewGuid(), surf.Id, "Take off");
+            var athlete = CreateAthlete(user, skate, surf);
+            athlete.ApplyDeclaredSkills([takeOff]);
+            var athletes = new FakeAthleteRepository(athlete);
+
+            var result = await CreateHandler(
+                    new FakeUserRepository(user),
+                    athletes,
+                    new FakeSportRepository([skate, surf]),
+                    new FakeSkillRepository([takeOff]))
+                .Handle(Command([skate.Id]), CancellationToken.None);
+
+            Assert.True(result.IsSuccess);
+            var surfRelation = athlete.PracticedSportRelations.Single(relation => relation.SportId == surf.Id);
+            Assert.False(surfRelation.IsActive);
+            Assert.True(Assert.Single(surfRelation.DeclaredSkills).IsEnabled);
+
+            // El perfil sigue devolviendo la maniobra habilitada con su deporte para que el formulario no la olvide.
+            var block = Assert.IsType<AthleteProfileResponse>(result.Value.Athlete);
+            var responseSkill = Assert.Single(block.Skills);
+            Assert.Equal(surf.Id, responseSkill.SportId);
+        }
+
+        [Fact]
+        public async Task Maniobra_desconocida_devuelve_fallo_sin_modificar_el_perfil()
+        {
+            var user = CreateUser(AccountType.Athlete);
+            var skate = Sport.Create(Guid.NewGuid(), "Skate");
+            var athlete = CreateAthlete(user, skate);
+            var athletes = new FakeAthleteRepository(athlete);
+
+            var result = await CreateHandler(
+                    new FakeUserRepository(user),
+                    athletes,
+                    new FakeSportRepository([skate]),
+                    new FakeSkillRepository([]))
+                .Handle(Command([skate.Id], [Guid.NewGuid()]), CancellationToken.None);
+
+            Assert.True(result.IsFailure);
+            Assert.Empty(athlete.DeclaredSkills);
+            Assert.Empty(athletes.Updated);
+        }
+
+        [Fact]
+        public async Task Maniobra_de_un_deporte_que_no_practica_devuelve_fallo_sin_modificar_el_perfil()
+        {
+            var user = CreateUser(AccountType.Athlete);
+            var skate = Sport.Create(Guid.NewGuid(), "Skate");
+            var surf = Sport.Create(Guid.NewGuid(), "Surf");
+            var takeOff = Skill.Create(Guid.NewGuid(), surf.Id, "Take off");
+            var athlete = CreateAthlete(user, skate);
+            var athletes = new FakeAthleteRepository(athlete);
+
+            var result = await CreateHandler(
+                    new FakeUserRepository(user),
+                    athletes,
+                    new FakeSportRepository([skate, surf]),
+                    new FakeSkillRepository([takeOff]))
+                .Handle(Command([skate.Id], [takeOff.Id]), CancellationToken.None);
+
+            Assert.True(result.IsFailure);
+            Assert.Empty(athlete.DeclaredSkills);
+            Assert.Empty(athletes.Updated);
+        }
+
+        [Fact]
         public async Task Cuenta_de_escuela_no_puede_editar_el_perfil_del_deportista()
         {
             var user = CreateUser(AccountType.School);
@@ -170,7 +325,8 @@ namespace HSoft.SocialSchool.Api.IntegrationTests.Handlers
                     new FakeCurrentUser(null),
                     new FakeUserRepository(CreateUser(AccountType.Athlete)),
                     new FakeAthleteRepository(null),
-                    new FakeSportRepository([]))
+                    new FakeSportRepository([]),
+                    new FakeSkillRepository([]))
                 .Handle(Command([]), CancellationToken.None);
 
             Assert.True(result.IsFailure);
@@ -187,6 +343,7 @@ namespace HSoft.SocialSchool.Api.IntegrationTests.Handlers
                 "Madrid",
                 DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-10),
                 null,
+                [],
                 []);
 
             // El validador corta este caso antes de llegar aquí; el agregado lo rechaza igualmente porque la
@@ -202,15 +359,17 @@ namespace HSoft.SocialSchool.Api.IntegrationTests.Handlers
         private static UpdateMyProfileCommandHandler CreateHandler(
             FakeUserRepository userRepository,
             FakeAthleteRepository athleteRepository,
-            FakeSportRepository sportRepository) =>
+            FakeSportRepository sportRepository,
+            FakeSkillRepository? skillRepository = null) =>
             new(
                 new FakeCurrentUser(ExternalId),
                 userRepository,
                 athleteRepository,
-                sportRepository);
+                sportRepository,
+                skillRepository ?? new FakeSkillRepository([]));
 
-        private static UpdateMyProfileCommand Command(params Guid[] sportIds) =>
-            new("ES", "Madrid", AdultBirthDate, "Biografía", sportIds);
+        private static UpdateMyProfileCommand Command(Guid[] sportIds, Guid[]? skillIds = null) =>
+            new("ES", "Madrid", AdultBirthDate, "Biografía", sportIds, skillIds ?? []);
 
         private static User CreateUser(AccountType accountType) =>
             User.Create(Guid.NewGuid(), "ada@example.com", accountType, "keycloak", ExternalId, "es");
@@ -326,6 +485,20 @@ namespace HSoft.SocialSchool.Api.IntegrationTests.Handlers
                 CancellationToken cancellationToken = default) =>
                 Task.FromResult<IReadOnlyList<Sport>>(
                     sports.Where(sport => sportIds.Contains(sport.Id)).ToList());
+        }
+
+        private sealed class FakeSkillRepository(IReadOnlyList<Skill> skills)
+            : FakeRepository<Skill>, ISkillRepository
+        {
+            public Task<IReadOnlyList<Skill>> GetByIdsReadOnlyAsync(
+                IReadOnlyList<Guid> skillIds,
+                CancellationToken cancellationToken = default) =>
+                Task.FromResult<IReadOnlyList<Skill>>(
+                    skills.Where(skill => skillIds.Contains(skill.Id)).ToList());
+
+            public Task<IReadOnlyList<Skill>> GetActiveReadOnlyAsync(
+                CancellationToken cancellationToken = default) =>
+                throw new NotSupportedException();
         }
     }
 }
