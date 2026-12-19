@@ -39,4 +39,4 @@
 
 - [x] 6.1 Compilar la solución con `dotnet build HSoft.SocialSchool.slnx` y ejecutar `dotnet test HSoft.SocialSchool.slnx`; el único fallo admitido es el de audiencia ya conocido. Verificación: sin errores nuevos.
 - [x] 6.2 Validar el cambio con `openspec validate edit-athlete-skills --strict`. Verificación: sin hallazgos.
-- [ ] 6.3 Recorrido manual con sesión tras aplicar `SeedSkillsCatalog`: declarar una maniobra, retirarla, comprobar que el perfil la oculta, volver a declararla y ver que reaparece; quitar un deporte con maniobras y retomarlo; enviar una maniobra desconocida y una de un deporte no practicado y comprobar el `400`. Verificación: el perfil conserva lo anterior en cada rechazo.
+- [x] 6.3 Recorrido manual con sesión tras aplicar `SeedSkillsCatalog`: declarar una maniobra, retirarla, comprobar que el perfil la oculta, volver a declararla y ver que reaparece; quitar un deporte con maniobras y retomarlo; enviar una maniobra desconocida y una de un deporte no practicado y comprobar el `400`. Verificación: el perfil conserva lo anterior en cada rechazo.
