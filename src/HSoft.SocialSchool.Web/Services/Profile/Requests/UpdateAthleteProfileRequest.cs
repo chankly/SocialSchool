@@ -21,4 +21,7 @@ public sealed class UpdateAthleteProfileRequest
 
     /// <summary>Deportes que practica; sustituyen al conjunto anterior.</summary>
     public List<Guid> PracticedSportIds { get; set; } = [];
+
+    /// <summary>Maniobras que declara dominar; sustituyen a las habilitadas de los deportes que siguen practicando.</summary>
+    public List<Guid> DeclaredSkillIds { get; set; } = [];
 }

@@ -27,6 +27,15 @@ namespace HSoft.SocialSchool.Application.Models.Profiles
                     athlete.Biography,
                     athlete.PracticedSports
                         .Select(sport => new SportResponse(sport.Id, sport.Name))
+                        .ToList(),
+                    athlete.DeclaredSkills
+                        .Where(declaredSkill => declaredSkill.IsEnabled)
+                        .OrderBy(declaredSkill => declaredSkill.Skill.SportId)
+                        .ThenBy(declaredSkill => declaredSkill.Skill.Name)
+                        .Select(declaredSkill => new SkillResponse(
+                            declaredSkill.SkillId,
+                            declaredSkill.Skill.Name,
+                            declaredSkill.Skill.SportId))
                         .ToList()),
                 null);
 

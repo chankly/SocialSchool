@@ -134,38 +134,23 @@ namespace HSoft.SocialSchool.Domain.Entities.Athletes
         }
 
         /// <summary>
-        /// Declara que el deportista domina una maniobra del catálogo. Solo se admiten maniobras de los
-        /// deportes que practica en la actualidad, y una misma maniobra no puede declararse dos veces.
+        /// Deja declaradas y habilitadas exactamente las maniobras indicadas en los deportes que practica en la
+        /// actualidad: declara las que faltan, habilita las deshabilitadas y deshabilita las que sobran. Las
+        /// maniobras de los deportes que no practica no se modifican.
         /// </summary>
-        public void DeclareSkill(Skill skill)
+        public void ApplyDeclaredSkills(IEnumerable<Skill> desiredSkills)
         {
-            if (skill is null)
-                throw new ArgumentNullException(nameof(skill));
+            if (desiredSkills is null)
+                throw new ArgumentNullException(nameof(desiredSkills));
 
-            var relation = _practicedSportRelations
-                .SingleOrDefault(x => x.SportId == skill.SportId && x.IsActive);
+            var desired = desiredSkills.ToList();
+            var activeRelations = _practicedSportRelations.Where(x => x.IsActive).ToList();
 
-            if (relation is null)
+            if (desired.Any(skill => activeRelations.All(relation => relation.SportId != skill.SportId)))
                 throw new InvalidOperationException("The athlete can only declare skills of the sports they practise.");
 
-            relation.DeclareSkill(skill);
-        }
-
-        /// <summary>Vuelve a habilitar una maniobra declarada conservando el histórico de puntuaciones.</summary>
-        public void EnableSkill(Guid skillId) => FindRelationWithSkill(skillId).EnableSkill(skillId);
-
-        /// <summary>Deshabilita una maniobra declarada sin borrar sus puntuaciones.</summary>
-        public void DisableSkill(Guid skillId) => FindRelationWithSkill(skillId).DisableSkill(skillId);
-
-        private AthleteSport FindRelationWithSkill(Guid skillId)
-        {
-            var relation = _practicedSportRelations
-                .FirstOrDefault(x => x.DeclaredSkills.Any(declaredSkill => declaredSkill.SkillId == skillId));
-
-            if (relation is null)
-                throw new InvalidOperationException("The athlete has not declared this skill.");
-
-            return relation;
+            foreach (var relation in activeRelations)
+                relation.ApplyDeclaredSkills(desired.Where(skill => skill.SportId == relation.SportId));
         }
 
         private static void ValidateMinimumAge(DateOnly dateOfBirth)

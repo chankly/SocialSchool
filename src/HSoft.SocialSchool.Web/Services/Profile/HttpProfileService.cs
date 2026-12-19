@@ -150,7 +150,8 @@ public sealed class HttpProfileService(HttpClient httpClient) : IProfileService
             request.City.Trim(),
             DateOnly.FromDateTime(dateOfBirth),
             NormalizeOptional(request.Biography),
-            request.PracticedSportIds.ToList());
+            request.PracticedSportIds.ToList(),
+            request.DeclaredSkillIds.ToList());
 
         try
         {
@@ -235,5 +236,6 @@ public sealed class HttpProfileService(HttpClient httpClient) : IProfileService
         string City,
         DateOnly DateOfBirth,
         string? Biography,
-        List<Guid> PracticedSportIds);
+        List<Guid> PracticedSportIds,
+        List<Guid> DeclaredSkillIds);
 }

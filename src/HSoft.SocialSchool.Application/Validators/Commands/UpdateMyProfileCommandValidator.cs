@@ -38,6 +38,11 @@ namespace HSoft.SocialSchool.Application.Validators.Commands
                     .WithMessage("The date of birth is required.")
                 .Must(AcknowledgeMinimumAge)
                     .WithMessage($"The athlete must be at least {MinimumAge} years old.");
+
+            // Ausente o null se rechaza: tratarlo como vacío deshabilitaría todas las maniobras sin avisar.
+            RuleFor(command => command.DeclaredSkillIds)
+                .NotNull()
+                    .WithMessage("The declared skills list is required, even if empty.");
         }
 
         private static bool AcknowledgeMinimumAge(DateOnly dateOfBirth) =>

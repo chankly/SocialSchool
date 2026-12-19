@@ -683,11 +683,13 @@ namespace HSoft.SocialSchool.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("HSoft.SocialSchool.Domain.Entities.Sports.Skill", null)
+                    b.HasOne("HSoft.SocialSchool.Domain.Entities.Sports.Skill", "Skill")
                         .WithMany()
                         .HasForeignKey("SkillId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Skill");
                 });
 
             modelBuilder.Entity("HSoft.SocialSchool.Domain.Entities.Athletes.AthleteSport", b =>

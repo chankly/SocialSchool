@@ -16,7 +16,7 @@ namespace HSoft.SocialSchool.Persistence.Configurations
 
             // La relación con el deporte se configura en AthleteSportConfiguration, desde el lado principal;
             // aquí solo queda la dependencia del catálogo de maniobras.
-            builder.HasOne<Skill>()
+            builder.HasOne(athleteSkill => athleteSkill.Skill)
                 .WithMany()
                 .HasForeignKey(athleteSkill => athleteSkill.SkillId)
                 .OnDelete(DeleteBehavior.Restrict);

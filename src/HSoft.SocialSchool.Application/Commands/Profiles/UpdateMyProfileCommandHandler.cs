@@ -10,7 +10,7 @@ namespace HSoft.SocialSchool.Application.Commands.Profiles
     /// <summary>
     /// Actualiza los datos editables del perfil del deportista autenticado y devuelve el mismo perfil que la
     /// consulta. Los estados que impiden editar —sin cuenta, sin perfil y cuenta de escuela— se comprueban antes
-    /// de tocar el agregado, y un deporte desconocido se rechaza en lugar de ignorarse.
+    /// de tocar el agregado, y un deporte o una maniobra desconocidos se rechazan en lugar de ignorarse.
     /// </summary>
     public sealed class UpdateMyProfileCommandHandler
         : IRequestHandler<UpdateMyProfileCommand, Result<MyProfileResponse>>
@@ -19,17 +19,20 @@ namespace HSoft.SocialSchool.Application.Commands.Profiles
         private readonly IUserRepository _userRepository;
         private readonly IAthleteRepository _athleteRepository;
         private readonly ISportRepository _sportRepository;
+        private readonly ISkillRepository _skillRepository;
 
         public UpdateMyProfileCommandHandler(
             ICurrentUser currentUser,
             IUserRepository userRepository,
             IAthleteRepository athleteRepository,
-            ISportRepository sportRepository)
+            ISportRepository sportRepository,
+            ISkillRepository skillRepository)
         {
             _currentUser = currentUser;
             _userRepository = userRepository;
             _athleteRepository = athleteRepository;
             _sportRepository = sportRepository;
+            _skillRepository = skillRepository;
         }
 
         public async ValueTask<Result<MyProfileResponse>> Handle(
@@ -52,8 +55,8 @@ namespace HSoft.SocialSchool.Application.Commands.Profiles
                 return Result.Failure<MyProfileResponse>(
                     "Only athlete profiles can be edited.");
 
-            // El agregado se carga rastreado y con sus relaciones de deporte: con la colección vacía los
-            // cambios de deporte no se guardarían como se espera.
+            // El agregado se carga rastreado y con sus relaciones de deporte y maniobras: con las colecciones
+            // vacías los cambios no se guardarían como se espera.
             var athlete = await _athleteRepository.GetByIdWithSportsAsync(user.Id, cancellationToken);
 
             if (athlete is null)
@@ -69,6 +72,20 @@ namespace HSoft.SocialSchool.Application.Commands.Profiles
                 return Result.Failure<MyProfileResponse>(
                     $"The following sports do not exist: {string.Join(", ", unknownSportIds)}.");
 
+            var skillIds = (request.DeclaredSkillIds ?? []).Distinct().ToList();
+            var skills = await _skillRepository.GetByIdsReadOnlyAsync(skillIds, cancellationToken);
+            var unknownSkillIds = skillIds.Where(id => skills.All(skill => skill.Id != id)).ToList();
+
+            if (unknownSkillIds.Count > 0)
+                return Result.Failure<MyProfileResponse>(
+                    $"The following skills do not exist: {string.Join(", ", unknownSkillIds)}.");
+
+            // Una maniobra fuera de los deportes que quedan practicados no se puede declarar; rechazar es
+            // preferible a ignorarla y dejar al cliente creyendo que la tiene.
+            if (skills.Any(skill => !sportIds.Contains(skill.SportId)))
+                return Result.Failure<MyProfileResponse>(
+                    "The athlete can only declare skills of the sports they practise.");
+
             // El cuerpo describe el conjunto deseado: los que no vienen se dejan de practicar y el resto se
             // practica, tanto si ya lo hacía como si no.
             foreach (var sport in athlete.PracticedSports.Where(sport => !sportIds.Contains(sport.Id)))
@@ -76,6 +93,10 @@ namespace HSoft.SocialSchool.Application.Commands.Profiles
 
             foreach (var sport in sports)
                 athlete.StartPracticingSport(sport);
+
+            // El conjunto de maniobras se aplica solo a los deportes que quedan activos; las de los deportes
+            // que salen conservan su estado para cuando se retomen.
+            athlete.ApplyDeclaredSkills(skills);
 
             athlete.ChangeDateOfBirth(request.DateOfBirth);
             athlete.UpdateProfile(

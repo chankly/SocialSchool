@@ -32,8 +32,8 @@ Estado actual del repositorio, relevante para planificar trabajo:
 - Los tests viven en **`tests/HSoft.SocialSchool.Api.IntegrationTests`** (xUnit), fuera de `src/` y
   dentro de la solución.
 - Persistence ya tiene **19 configuraciones** EF Core, **13 repositorios** y la carpeta
-  **`Migrations/`** con `InitialCreate`, `AddExternalIdentityIdIndex` y `AddAthleteSportRelation`
-  (esta última todavía sin aplicar).
+  **`Migrations/`** con `InitialCreate`, `AddExternalIdentityIdIndex`, `MakeNicknameNullable`,
+  `SeedSportsCatalog`, `AddAthleteSportRelation` y `SeedSkillsCatalog` (esta última todavía sin aplicar).
 - **No hay repositorio git** inicializado en esta carpeta (no hay historial que consultar).
 - No existe `.template.config/` en el repositorio.
 - El dominio tiene **19 entidades y 10 enumeraciones** implementadas. `Domain/ValueObjects/` y
@@ -514,10 +514,10 @@ Los eventos marcados con `IUniqueDomainEvent` se deduplican por valor (de ahí q
 
 ### Migraciones
 
-Hay tres migraciones en `Persistence/Migrations/`: `InitialCreate` y `AddExternalIdentityIdIndex`, ambas
-**aplicadas** el 2026-10-25 a la base `api` del servidor MySQL del entorno `dv` (la segunda añade el índice
-único de `Users.ExternalIdentityId`), y `AddAthleteSportRelation`, **todavía sin aplicar**, que convierte
-los deportes practicados en una entidad con estado y recoloca las maniobras. `appsettings.json` sigue
+Hay seis migraciones en `Persistence/Migrations/`: `InitialCreate`, `AddExternalIdentityIdIndex` (índice
+único de `Users.ExternalIdentityId`), `MakeNicknameNullable`, `SeedSportsCatalog`, `AddAthleteSportRelation`
+(convierte los deportes practicados en una entidad con estado y recoloca las maniobras) y
+`SeedSkillsCatalog` (siembra el catálogo de maniobras), esta última **todavía sin aplicar**. `appsettings.json` sigue
 llevando una cadena de ejemplo: la real
 sale de User Secrets. El `DbContext` vive en Persistence pero el startup project es Api, así que al
 generar migraciones hay que indicar ambos proyectos **y prefijar las rutas con `src\`** si se ejecuta
@@ -701,7 +701,7 @@ El dominio actual (fuente de verdad: `openspec/specs/domain.md`) vive en `Domain
 | Carpeta | Entidades |
 |---|---|
 | `Users` | `User` (agregado), `NotificationPreference` (hija) |
-| `Athletes` | `Athlete` (agregado), `AthleteSport` y `AthleteSkill` (hijas; la maniobra cuelga de la relación de deporte) |
+| `Athletes` | `Athlete` (agregado), `AthleteSport` y `AthleteSkill` (hijas; la maniobra cuelga de la relación de deporte y referencia la `Skill` del catálogo) |
 | `Schools` | `School` (agregado), `SchoolService` (hija) |
 | `Sports` | `Sport` y `Skill` (catálogo) |
 | `Ratings` | `Rating` |

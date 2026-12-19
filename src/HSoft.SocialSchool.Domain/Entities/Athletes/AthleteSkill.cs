@@ -1,3 +1,4 @@
+using HSoft.SocialSchool.Domain.Entities.Sports;
 using HSoft.SocialSchool.Domain.Primitives;
 
 namespace HSoft.SocialSchool.Domain.Entities.Athletes
@@ -10,6 +11,7 @@ namespace HSoft.SocialSchool.Domain.Entities.Athletes
     {
         public Guid AthleteSportId { get; private set; }
         public Guid SkillId { get; private set; }
+        public Skill Skill { get; private set; } = null!;
         public bool IsEnabled { get; private set; }
         public DateTime DeclaredAt { get; private set; }
 
@@ -17,11 +19,12 @@ namespace HSoft.SocialSchool.Domain.Entities.Athletes
 
         private AthleteSkill(Guid id) : base(id) { }
 
-        internal static AthleteSkill Create(AthleteSport athleteSport, Guid skillId) =>
+        internal static AthleteSkill Create(AthleteSport athleteSport, Skill skill) =>
             new(Guid.NewGuid())
             {
                 AthleteSportId = athleteSport.Id,
-                SkillId = skillId,
+                SkillId = skill.Id,
+                Skill = skill,
                 IsEnabled = true,
                 DeclaredAt = DateTime.UtcNow
             };

@@ -72,12 +72,15 @@ namespace HSoft.SocialSchool.Api.Controllers
         /// Actualiza los datos editables del perfil del deportista autenticado.
         /// </summary>
         /// <remarks>
-        /// Se editan la biografía, el país, la ciudad, la fecha de nacimiento y los deportes que practica. El
-        /// conjunto de deportes reemplaza al anterior: los que no lleguen se dejan de practicar, conservando sus
-        /// maniobras y las puntuaciones recibidas. El nick, el nombre, los apellidos y la foto no se pueden
-        /// cambiar por esta vía. La respuesta es el mismo objeto que devuelve la consulta.
+        /// Se editan la biografía, el país, la ciudad, la fecha de nacimiento, los deportes que practica y las
+        /// maniobras que domina. El conjunto de deportes reemplaza al anterior: los que no lleguen se dejan de
+        /// practicar, conservando sus maniobras y las puntuaciones recibidas. El conjunto de maniobras reemplaza
+        /// al habilitado de los deportes que siguen practicándose: declarar una nueva la declara, retirar una la
+        /// deshabilita sin borrar sus puntuaciones y las de un deporte que sale no se tocan. El nick, el nombre,
+        /// los apellidos y la foto no se pueden cambiar por esta vía. La respuesta es el mismo objeto que
+        /// devuelve la consulta.
         /// </remarks>
-        /// <param name="command">Datos editables del perfil.</param>
+        /// <param name="command">Datos editables del perfil, incluidos los deportes y las maniobras.</param>
         /// <param name="cancellationToken">Token de cancelación de la petición.</param>
         /// <returns>El perfil actualizado; <c>400</c> si la cuenta no puede editarse o los datos no son válidos.</returns>
         [HttpPut("me")]

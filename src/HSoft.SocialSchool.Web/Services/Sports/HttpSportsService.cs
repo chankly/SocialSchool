@@ -5,8 +5,7 @@ using HSoft.SocialSchool.Web.Services.Sports.Responses;
 namespace HSoft.SocialSchool.Web.Services.Sports;
 
 /// <summary>
-/// Catálogo de deportes contra <c>GET /api/sports</c>. La API solo devuelve identificador
-/// y nombre; la categoría del DTO de presentación queda vacía.
+/// Catálogo de deportes contra <c>GET /api/sports</c>. Cada deporte llega con sus maniobras activas.
 /// </summary>
 public sealed class HttpSportsService(HttpClient httpClient) : ISportsService
 {
@@ -27,7 +26,14 @@ public sealed class HttpSportsService(HttpClient httpClient) : ISportsService
             return Array.Empty<SportResponse>();
         }
 
-        return sports.Select(sport => new SportResponse(sport.Id, sport.Name, string.Empty)).ToList();
+        return sports
+            .Select(sport => new SportResponse(
+                sport.Id,
+                sport.Name,
+                (sport.Skills ?? [])
+                    .Select(skill => new SkillOption(skill.Id, skill.Name))
+                    .ToList()))
+            .ToList();
     }
 
     /// <inheritdoc />
@@ -37,5 +43,7 @@ public sealed class HttpSportsService(HttpClient httpClient) : ISportsService
         return sports.FirstOrDefault(sport => sport.Id == sportId);
     }
 
-    private sealed record SportSummaryBody(Guid Id, string Name);
+    private sealed record SportSummaryBody(Guid Id, string Name, List<SkillOptionBody>? Skills);
+
+    private sealed record SkillOptionBody(Guid Id, string Name);
 }

@@ -106,6 +106,41 @@
                     }
                 </div>
             </article>
+
+            <article class="card span-2">
+                <div class="card-head">
+                    <h3>Maniobras que dominas</h3>
+                    <span class="muted">@VisibleSkills.Count</span>
+                </div>
+                <div class="card-body">
+                    @if (VisibleSkills.Count == 0)
+                    {
+                        <p class="muted">No ha declarado ninguna maniobra.</p>
+                    }
+                    else
+                    {
+                        foreach (var sport in athlete.PracticedSports)
+                        {
+                            var skills = SkillsFor(sport.Id);
+
+                            if (skills.Count == 0)
+                            {
+                                continue;
+                            }
+
+                            <div class="skill-group" @key="sport.Id">
+                                <p class="skill-group-title">@sport.Name</p>
+                                <div class="chip-row">
+                                    @foreach (var skill in skills)
+                                    {
+                                        <Pill @key="skill.Id" Text="@skill.Name" Tone="UiTone.Neutral" />
+                                    }
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+            </article>
         </div>
     }
     else if (School is { } school)
@@ -229,6 +264,24 @@
         string.IsNullOrWhiteSpace(Athlete?.Biography)
             ? "Todavía no ha escrito una biografía."
             : Athlete!.Biography!;
+
+    /// <summary>Maniobras que se muestran: solo las de los deportes que practica en la actualidad.</summary>
+    private IReadOnlyList<SkillSummary> VisibleSkills
+    {
+        get
+        {
+            if (Athlete is not { } athlete)
+            {
+                return [];
+            }
+
+            var activeSportIds = athlete.PracticedSports.Select(sport => sport.Id).ToHashSet();
+            return athlete.Skills.Where(skill => activeSportIds.Contains(skill.SportId)).ToList();
+        }
+    }
+
+    private List<SkillSummary> SkillsFor(Guid sportId) =>
+        Athlete?.Skills.Where(skill => skill.SportId == sportId).ToList() ?? [];
 
     private string BirthDateText => Athlete is null
         ? "—"

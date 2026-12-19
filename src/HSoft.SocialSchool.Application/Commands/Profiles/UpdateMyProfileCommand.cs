@@ -16,10 +16,16 @@ namespace HSoft.SocialSchool.Application.Commands.Profiles
     /// Deportes que practica, por identificador del catálogo. Sustituyen al conjunto anterior: los que no
     /// lleguen se dejan de practicar.
     /// </param>
+    /// <param name="DeclaredSkillIds">
+    /// Maniobras que declara dominar, por identificador del catálogo. Sustituyen al conjunto habilitado de
+    /// los deportes que siguen practicándose; las de los deportes que salen no se tocan. Es obligatorio en
+    /// el cuerpo, aunque esté vacío.
+    /// </param>
     public sealed record UpdateMyProfileCommand(
         string Country,
         string City,
         DateOnly DateOfBirth,
         string? Biography,
-        IReadOnlyList<Guid>? PracticedSportIds) : IRequest<Result<MyProfileResponse>>;
+        IReadOnlyList<Guid>? PracticedSportIds,
+        IReadOnlyList<Guid>? DeclaredSkillIds) : IRequest<Result<MyProfileResponse>>;
 }
